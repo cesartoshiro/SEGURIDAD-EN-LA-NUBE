@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 7 · Cumplimientos y normativas de seguridad en la nube — Seguridad en la Nube</title>
+<meta name="description" content="Libro interactivo de Seguridad en la Nube (Cloud Security): fundamentos, modelos, responsabilidad compartida, IAM, cifrado, monitoreo y cumplimiento con enfoque AWS, Azure, GCP y Costa Rica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M20 42a9 9 0 0 1 1-18 12 12 0 0 1 23 3 7 7 0 0 1-1 15z' fill='%23041019'/%3E%3C/svg%3E">
+</head>
+<body data-page="cap7">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div id="readProgress"><i></i></div>
+
+<aside id="sidebar" aria-label="Índice del libro">
+  <a class="sb-brand" href="index.html" style="text-decoration:none">
+    <div class="logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>
+    <div><h1>SEGURIDAD EN LA NUBE</h1><small>cloud-security // libro interactivo</small></div>
+  </a>
+  <div class="sb-global"><div class="d-flex justify-content-between"><span>PROGRESO GLOBAL</span><b id="globalPct">0%</b></div><div class="bar"><i id="globalBar"></i></div></div>
+  <nav id="toc"></nav>
+  <div class="p-3 border-top" style="border-color:var(--line)!important;display:flex;gap:.5rem">
+    <a class="tb-btn" href="index.html" title="Inicio"><i class="bi bi-house-door"></i></a>
+    <button class="tb-btn flex-fill" id="btnGloss" data-bs-toggle="offcanvas" data-bs-target="#glossary"><i class="bi bi-book-half"></i> Glosario</button>
+    <button class="tb-btn" id="btnReset" title="Reiniciar progreso"><i class="bi bi-arrow-counterclockwise"></i></button>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button class="tb-btn d-lg-none" id="btnMenu" aria-label="Menú"><i class="bi bi-list"></i></button>
+  <div class="crumb" id="crumb"><b>Seguridad en la Nube</b> · Libro interactivo</div>
+  <button class="tb-btn d-none d-md-inline-block" onclick="window.print()" title="Imprimir / PDF"><i class="bi bi-printer"></i></button>
+  <button class="tb-btn" id="btnMute" title="Silenciar efectos de sonido"></button>
+</header>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="glossary">
+  <div class="offcanvas-header"><h5 class="offcanvas-title">Glosario de siglas (<span id="glossCount">0</span>)</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><input id="glossSearch" class="form-control mb-3" placeholder="Buscar sigla o término…"><div id="glossList"></div></div>
+</div>
+
+<div class="modal fade" id="caseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-exclamation-octagon-fill text-warning"></i> <span id="caseTitle">Caso real</span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="caseBody"></div>
+</div></div></div>
+
+<div id="toasts" style="position:fixed;right:1rem;bottom:1rem;z-index:2000;max-width:340px"></div>
+
+<main><div class="wrap" id="book">
+
+<!-- ===================== CAPÍTULO 7 ===================== -->
+<section class="chapter" id="cap7" data-n="7" data-title="Cumplimientos y normativas de seguridad en la nube">
+  <header class="chapter-hero">
+    <div class="hero-orb"><i class="bi bi-clipboard-check"></i><span class="ring"></span><span class="ring r2"></span></div><div class="bgnum">7</div>
+    <div class="num">Capítulo 7</div>
+    <h2>Cumplimientos y normativas de seguridad en la nube</h2>
+    <ul class="objectives">
+      <li>Identificar las principales normativas internacionales y de Costa Rica aplicables a la nube.</li>
+      <li>Diferenciar seguridad de cumplimiento y gestionar el cumplimiento de forma continua y basada en evidencia.</li>
+      <li>Evaluar riesgos y diseñar una estrategia de seguridad y cumplimiento con hoja de ruta.</li>
+      <li>Utilizar herramientas y servicios nativos y de terceros para demostrar y mantener el cumplimiento.</li>
+    </ul>
+    <div class="audio-slot"></div>
+  </header>
+  <div class="chapter-body">
+
+  <section class="topic" id="c7-1" data-title="Principales normativas y regulaciones">
+    <h3><i class="bi bi-bank ti"></i><span class="sec">7.1</span><span class="tt">Principales normativas y regulaciones (<em>Cloud Security Compliance</em>)</span></h3>
+    <p>El <strong>cumplimiento</strong> (<em>compliance</em>) es demostrar, con evidencia, que la organización satisface requisitos externos (leyes, reglamentos, contratos) o internos (políticas). En la nube, el cumplimiento se complica porque <strong>los controles están repartidos</strong> entre proveedor y cliente (Capítulo 3) y los datos pueden cruzar fronteras.</p>
+
+    <h4>Tres tipos de requisitos</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-bank2 ic" style="color:var(--red)"></i><h6>Leyes y reglamentos</h6><p>Obligatorios por mandato legal.</p><div class="more">Ley 8968, GDPR, HIPAA, regulaciones financieras. Su incumplimiento acarrea sanciones y responsabilidad legal.</div></div>
+      <div class="icard"><i class="bi bi-diagram-3 ic" style="color:var(--blue)"></i><h6>Marcos y estándares</h6><p>Buenas prácticas voluntarias o contractuales.</p><div class="more">ISO/IEC 27001, NIST CSF, CIS Controls. Estructuran el programa de seguridad y suelen ser la base para cumplir leyes.</div></div>
+      <div class="icard"><i class="bi bi-patch-check ic" style="color:var(--green)"></i><h6>Atestaciones y certificaciones</h6><p>Evidencia de terceros.</p><div class="more">SOC 2, certificado ISO 27001, PCI DSS (ROC/AOC), CSA STAR: los clientes las piden para confiar en un proveedor.</div></div>
+    </div>
+
+    <h4>Mapa de los marcos internacionales</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Norma</th><th>Naturaleza</th><th>Qué cubre</th><th>Relevancia en la nube</th></tr></thead><tbody>
+      <tr><td><strong>ISO/IEC 27001:2022</strong></td><td>Estándar certificable</td><td>Sistema de gestión de seguridad de la información (SGSI); Anexo A con 93 controles en 4 temas (organizacionales, personas, físicos, tecnológicos).</td><td>Base de casi todos los programas; proveedores cloud la certifican.</td></tr>
+      <tr><td><strong>ISO/IEC 27017:2015</strong></td><td>Guía de controles</td><td>Controles específicos para servicios cloud, para proveedor y cliente (roles compartidos, segregación virtual, borrado al fin del contrato).</td><td>Alta: dicta el reparto de responsabilidades.</td></tr>
+      <tr><td><strong>ISO/IEC 27018:2019</strong></td><td>Guía de controles</td><td>Protección de datos personales en nubes públicas cuando el proveedor es procesador.</td><td>Alta para privacidad.</td></tr>
+      <tr><td><strong>ISO/IEC 27701</strong></td><td>Extensión certificable</td><td>Sistema de gestión de privacidad sobre ISO 27001.</td><td>Útil para GDPR y Ley 8968.</td></tr>
+      <tr><td><strong>NIST SP 800-53 Rev. 5</strong></td><td>Catálogo de controles</td><td>20 familias de controles de seguridad y privacidad; líneas base bajo/moderado/alto.</td><td>Base de FedRAMP; referencia de controles.</td></tr>
+      <tr><td>[[CSF|Cybersecurity Framework|Marco de Ciberseguridad]] 2.0 del NIST</td><td>Marco voluntario</td><td>Seis funciones: <strong>Gobernar</strong>, Identificar, Proteger, Detectar, Responder y Recuperar.</td><td>Lenguaje común con la alta dirección.</td></tr>
+      <tr><td><strong>SOC 2</strong> (AICPA)</td><td>Informe de atestación</td><td>Criterios de seguridad, disponibilidad, integridad del procesamiento, confidencialidad y privacidad; Tipo I (diseño) y Tipo II (eficacia en un periodo).</td><td>Principal evidencia que piden los clientes a proveedores SaaS.</td></tr>
+      <tr><td><strong>PCI DSS v4.0</strong></td><td>Estándar contractual</td><td>12 requisitos para proteger datos de tarjetas de pago.</td><td>Obligatorio si procesa, almacena o transmite datos de tarjetas.</td></tr>
+      <tr><td><strong>GDPR</strong></td><td>Ley (Unión Europea)</td><td>Protección de datos personales; alcance extraterritorial.</td><td>Aplica si ofrece servicios o monitorea a residentes de la UE.</td></tr>
+      <tr><td>[[HIPAA|Health Insurance Portability and Accountability Act|Ley de Portabilidad y Responsabilidad de Seguros de Salud]]</td><td>Ley (EE. UU.)</td><td>Información de salud protegida.</td><td>Requiere acuerdos de socio comercial con el proveedor.</td></tr>
+      <tr><td>[[FedRAMP|Federal Risk and Authorization Management Program|Programa Federal de Gestión de Riesgos y Autorizaciones]]</td><td>Autorización (EE. UU.)</td><td>Seguridad de servicios cloud para el gobierno federal.</td><td>Condición para vender a agencias federales.</td></tr>
+      <tr><td><strong>CSA CCM y STAR</strong></td><td>Marco y registro</td><td>[[CCM|Cloud Controls Matrix|Matriz de Controles de la Nube]] (17 dominios), cuestionario [[CAIQ|Consensus Assessments Initiative Questionnaire|Cuestionario de la Iniciativa de Evaluaciones por Consenso]] y niveles STAR.</td><td>Específico de la nube; mapea otros marcos.</td></tr>
+      <tr><td><strong>CIS Controls v8 y Benchmarks</strong></td><td>Buenas prácticas</td><td>18 controles priorizados y guías de configuración para AWS, Azure y GCP.</td><td>Operativo: configuración segura verificable.</td></tr>
+    </tbody></table></div>
+
+    <h4>NIST CSF 2.0: seis funciones en un vistazo</h4>
+    <figure class="fig">
+      <svg viewBox="0 0 560 330" role="img" aria-label="Funciones del NIST CSF 2.0 alrededor de Gobernar">
+        <g class="svg-t" text-anchor="middle">
+          <circle cx="280" cy="165" r="52" fill="rgba(167,139,250,.18)" stroke="#a78bfa" stroke-width="2"/><text x="280" y="162" class="svg-h" fill="#a78bfa">GOBERNAR</text><text x="280" y="180" font-size="11">estrategia · riesgo · roles</text>
+          <g class="orbit" style="transform-origin:280px 165px">
+            <circle cx="280" cy="45" r="36" fill="#0e1627" stroke="#22d3ee" stroke-width="2"/><text x="280" y="50" class="svg-h" font-size="12">Identificar</text>
+            <circle cx="395" cy="108" r="36" fill="#0e1627" stroke="#34d399" stroke-width="2"/><text x="395" y="113" class="svg-h" font-size="12">Proteger</text>
+            <circle cx="395" cy="222" r="36" fill="#0e1627" stroke="#fbbf24" stroke-width="2"/><text x="395" y="227" class="svg-h" font-size="12">Detectar</text>
+            <circle cx="280" cy="285" r="36" fill="#0e1627" stroke="#f87171" stroke-width="2"/><text x="280" y="290" class="svg-h" font-size="12">Responder</text>
+            <circle cx="165" cy="222" r="36" fill="#0e1627" stroke="#f472b6" stroke-width="2"/><text x="165" y="227" class="svg-h" font-size="12">Recuperar</text>
+          </g>
+        </g>
+        <circle cx="280" cy="165" r="120" fill="none" stroke="#22d3ee" stroke-opacity=".25" stroke-dasharray="5 6" class="flow-line"/>
+      </svg>
+      <figcaption>Fig. 7.1 — «Gobernar» (nueva en la versión 2.0) coordina las cinco funciones del ciclo de ciberseguridad.</figcaption>
+    </figure>
+
+    <div class="callout cr"><div class="ttl"><i class="bi bi-flag-fill"></i> Marco normativo de Costa Rica</div>
+      <div class="tbl-wrap mb-0"><table class="t"><thead><tr><th>Norma / entidad</th><th>Qué regula</th><th>Impacto en la nube</th></tr></thead><tbody>
+        <tr><td><strong>Ley N.° 8968</strong> (2011) y <strong>Reglamento</strong> (Decreto N.° 37554-JP)</td><td>Protección de la persona frente al tratamiento de sus datos personales; autodeterminación informativa; medidas de seguridad; derechos del titular.</td><td>Consentimiento; seguridad (art. 10); transferencia a terceros (art. 14); contrato con el proveedor; notificación de irregularidades.</td></tr>
+        <tr><td><strong>PRODHAB</strong></td><td>Agencia de Protección de Datos de los Habitantes: autoridad de control, atiende denuncias, sanciona y registra bases de datos.</td><td>Interlocutor ante brechas y reclamos.</td></tr>
+        <tr><td><strong>Ley N.° 9048</strong> (2012)</td><td>Delitos informáticos y conexos (reforma al Código Penal).</td><td>Base para denunciar accesos ilícitos, daño informático, suplantación; exige preservar evidencia.</td></tr>
+        <tr><td><strong>Ley N.° 9452</strong> (2017)</td><td>Adhesión al Convenio de Budapest sobre ciberdelincuencia.</td><td>Cooperación internacional para obtener evidencia en nubes extranjeras.</td></tr>
+        <tr><td><strong>Ley N.° 8454</strong> (2005)</td><td>Certificados, firmas digitales y documentos electrónicos.</td><td>Validez de documentos y firmas en entornos digitales.</td></tr>
+        <tr><td><strong>Acuerdo SUGEF 14-17</strong></td><td>Reglamento general de gestión de la tecnología de información para entidades financieras supervisadas.</td><td>Gobierno de TI, gestión de riesgos de terceros y de servicios en la nube, continuidad, seguridad y reporte.</td></tr>
+        <tr><td><strong>Otras superintendencias</strong> (SUGEVAL, SUPEN, SUGESE)</td><td>Reglamentación de TI y seguridad para valores, pensiones y seguros.</td><td>Verifique los reglamentos vigentes de su sector.</td></tr>
+        <tr><td><strong>MICITT</strong> (CSIRT-CR; Estrategia Nacional de Ciberseguridad)</td><td>Rectoría de ciberseguridad y transformación digital; lineamientos de gobernanza digital.</td><td>Directrices para el sector público; coordinación de incidentes.</td></tr>
+        <tr><td><strong>SUTEL / Ley General de Telecomunicaciones</strong></td><td>Telecomunicaciones y secreto de las comunicaciones.</td><td>Relevante para operadores y servicios de comunicaciones.</td></tr>
+      </tbody></table></div>
+      <p class="small mt-2 mb-0">Esta tabla es una guía de orientación. Las leyes se reforman y existen proyectos de actualización de la normativa de datos personales: <strong>verifique siempre los textos vigentes</strong> en el SCIJ y en los sitios oficiales de cada institución, y consulte asesoría legal.</p></div>
+
+    <div data-sim="applicable"></div>
+  </section>
+
+  <section class="topic" id="c7-2" data-title="Cumplimiento">
+    <h3><i class="bi bi-award ti"></i><span class="sec">7.2</span><span class="tt">Cumplimiento: de la norma a la evidencia</span></h3>
+    <div class="callout warn"><div class="ttl"><i class="bi bi-exclamation-triangle"></i> Seguridad ≠ cumplimiento</div><p>El cumplimiento es un <em>mínimo</em> demostrable en un momento dado; la seguridad es una <em>condición continua</em>. Se puede estar «conforme» y ser vulnerable (la auditoría revisó una muestra) o estar seguro y no poder demostrarlo (no hay evidencia). El objetivo es <strong>seguridad real que genera evidencia como subproducto</strong>.</p></div>
+
+    <h4>El ciclo del cumplimiento</h4>
+<pre class="mermaid">flowchart LR
+  A["1 Determinar el alcance: datos, sistemas, regiones, requisitos"] --> B["2 Mapear controles: marco común de controles"]
+  B --> C["3 Implementar controles propios y heredados del proveedor"]
+  C --> D["4 Recolectar evidencia de forma automática"]
+  D --> E["5 Evaluar: autoevaluación y auditoría interna"]
+  E --> F["6 Auditoría externa o certificación"]
+  F --> G["7 Remediar hallazgos y mejorar"]
+  G --> A</pre>
+
+    <h4>Conceptos clave</h4>
+    <div class="accordion" id="acc72">
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#cm1">Alcance (<em>scope</em>)</button></h2><div id="cm1" class="accordion-collapse collapse show" data-bs-parent="#acc72"><div class="accordion-body">Definir qué cuentas, regiones, aplicaciones y datos están sujetos a cada norma. Reducir el alcance (segmentación, tokenización, cuentas separadas) reduce costos y riesgo. Ejemplo: aislar el entorno de datos de tarjetas en una cuenta propia limita el alcance de PCI DSS.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#cm2">Marco común de controles</button></h2><div id="cm2" class="accordion-collapse collapse" data-bs-parent="#acc72"><div class="accordion-body">Muchas normas exigen lo mismo con palabras distintas (acceso mínimo, cifrado, registros, respuesta a incidentes). Mapear cada control propio a varias normas permite <strong>«implementar una vez, cumplir muchas»</strong>. CCM de la CSA y NIST SP 800-53 sirven de referencia de mapeo.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#cm3">Cumplimiento heredado y responsabilidad compartida</button></h2><div id="cm3" class="accordion-collapse collapse" data-bs-parent="#acc72"><div class="accordion-body">Que su proveedor tenga ISO 27001, SOC 2 o PCI DSS cubre <strong>su infraestructura</strong>, no su aplicación. Hay que descargar los informes (AWS Artifact, Service Trust Portal, Compliance Resource Center), leer el alcance (servicios y regiones incluidos) y cumplir los controles complementarios (CUEC).</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#cm4">Evidencia y auditoría</button></h2><div id="cm4" class="accordion-collapse collapse" data-bs-parent="#acc72"><div class="accordion-body">Una auditoría pide: políticas, configuraciones, registros de acceso, informes de escaneo, actas de revisión y capturas con fechas. <strong>ISO 27001:</strong> auditoría de etapa 1 y 2, vigilancia anual y recertificación cada tres años. <strong>SOC 2 Tipo II:</strong> el auditor prueba controles durante un periodo (por ejemplo, 3 a 12 meses). Automatice la evidencia para no depender de capturas manuales.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#cm5">Cumplimiento continuo y «compliance as code»</button></h2><div id="cm5" class="accordion-collapse collapse" data-bs-parent="#acc72"><div class="accordion-body">Los entornos cambian cada minuto; una revisión anual no basta. Se codifican las reglas (políticas como código) y se evalúan continuamente, detectando la <strong>deriva de configuración</strong> (<em>drift</em>) y generando paneles y alertas.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#cm6">Contratos y derecho de auditoría</button></h2><div id="cm6" class="accordion-collapse collapse" data-bs-parent="#acc72"><div class="accordion-body">Revise: anexo de tratamiento de datos, ubicación, subencargados, notificación de incidentes, derecho de auditoría o uso de informes independientes, devolución y borrado de datos, responsabilidad e indemnizaciones, y plan de salida.</div></div></div>
+    </div>
+
+    <div data-sim="maturity"></div>
+
+    <div class="callout cr"><div class="ttl"><i class="bi bi-flag-fill"></i> Costa Rica · obligaciones prácticas</div>
+      <ul class="mb-0">
+        <li>Inscribir ante la PRODHAB las bases de datos que corresponda, mantener el consentimiento informado, atender los derechos de los titulares y documentar las medidas de seguridad y los protocolos de actuación.</li>
+        <li>Si es entidad supervisada: evidenciar ante SUGEF (u otra superintendencia) el gobierno de TI, la evaluación del proveedor cloud, la continuidad y la seguridad conforme a su reglamento.</li>
+        <li>Para el sector público: observar los lineamientos del MICITT y la normativa de contratación administrativa al adquirir servicios cloud.</li></ul></div>
+  </section>
+
+  <section class="topic" id="c7-3" data-title="Evaluación de riesgos y estrategias de seguridad">
+    <h3><i class="bi bi-graph-up-arrow ti"></i><span class="sec">7.3</span><span class="tt">Evaluación de riesgos y diseño de estrategias de seguridad y cumplimiento</span></h3>
+    <p>Los controles se eligen <strong>en función del riesgo</strong>. Una evaluación de riesgos estructurada responde: ¿qué podemos perder? ¿de qué? ¿con qué probabilidad? ¿qué impacto tendría? ¿qué hacemos al respecto?</p>
+
+    <h4>Proceso de evaluación de riesgos en la nube</h4>
+    <div class="timeline">
+      <div class="tl-i"><b>1 · Inventariar activos</b> — cuentas, datos, aplicaciones, identidades, proveedores (incluido shadow IT).</div>
+      <div class="tl-i"><b>2 · Clasificar y valorar</b> — sensibilidad, criticidad, análisis de impacto al negocio ([[BIA|Business Impact Analysis|Análisis de Impacto al Negocio]]) con RTO y RPO.</div>
+      <div class="tl-i"><b>3 · Identificar amenazas y vulnerabilidades</b> — modelado de amenazas (STRIDE), CSA Top Threats, MITRE ATT&amp;CK, escaneos de configuración.</div>
+      <div class="tl-i"><b>4 · Estimar probabilidad e impacto</b> — escalas cualitativas 1–5 o cuantitativas (dólares) con metodologías como [[FAIR|Factor Analysis of Information Risk|Análisis de Factores de Riesgo de la Información]].</div>
+      <div class="tl-i"><b>5 · Priorizar y tratar</b> — mitigar, transferir, aceptar o evitar; definir responsables y fechas.</div>
+      <div class="tl-i"><b>6 · Monitorear y reportar</b> — indicadores de riesgo, revisión periódica y comunicación a la dirección.</div>
+    </div>
+    <p>Metodologías de referencia: <strong>ISO/IEC 27005:2022</strong>, <strong>NIST SP 800-30 Rev. 1</strong>, ISO 31000 (gestión del riesgo) y FAIR (cuantitativo).</p>
+
+    <h4>Las cuatro opciones de tratamiento</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-shield-check ic" style="color:var(--green)"></i><h6>Mitigar</h6><p>Aplicar controles.</p><div class="more">Cifrar, aplicar MFA, segmentar, monitorear. Es la opción más habitual.</div></div>
+      <div class="icard"><i class="bi bi-arrow-left-right ic" style="color:var(--blue)"></i><h6>Transferir</h6><p>Compartir el riesgo.</p><div class="more">Seguros cibernéticos, contratos con indemnizaciones, servicios gestionados. No transfiere la responsabilidad legal ante los titulares.</div></div>
+      <div class="icard"><i class="bi bi-hand-thumbs-up ic" style="color:var(--amber)"></i><h6>Aceptar</h6><p>Asumir conscientemente.</p><div class="more">Dentro del apetito de riesgo, con aprobación formal documentada y revisión periódica.</div></div>
+      <div class="icard"><i class="bi bi-x-octagon ic" style="color:var(--red)"></i><h6>Evitar</h6><p>Eliminar la actividad.</p><div class="more">No migrar un sistema, no almacenar un dato, elegir otra región o proveedor.</div></div>
+    </div>
+
+    <div data-sim="riskreg"></div>
+
+    <h4>Modelado de amenazas con STRIDE (ejemplos cloud)</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Amenaza</th><th>Ejemplo en la nube</th><th>Control típico</th></tr></thead><tbody>
+      <tr><td><strong>S</strong>poofing (suplantación)</td><td>Uso de claves robadas de un rol.</td><td>MFA, credenciales temporales, federación.</td></tr>
+      <tr><td><strong>T</strong>ampering (manipulación)</td><td>Alterar una plantilla de IaC o una imagen.</td><td>Firmas, revisión de código, inmutabilidad.</td></tr>
+      <tr><td><strong>R</strong>epudiation (repudio)</td><td>Un administrador niega un cambio.</td><td>Registros inmutables centralizados.</td></tr>
+      <tr><td><strong>I</strong>nformation disclosure</td><td>Bucket público; secretos en repositorios.</td><td>Bloqueo público, cifrado, escaneo de secretos.</td></tr>
+      <tr><td><strong>D</strong>enial of service</td><td>DDoS; agotar cuota o presupuesto.</td><td>WAF, anti-DDoS, límites y alertas de costo.</td></tr>
+      <tr><td><strong>E</strong>levation of privilege</td><td>PassRole hacia un rol administrador.</td><td>Mínimo privilegio, límites de permisos, SCP.</td></tr>
+    </tbody></table></div>
+
+    <h4>Diseño de la estrategia de seguridad y cumplimiento</h4>
+    <p>Una estrategia madura cloud se apoya en <strong>seis pilares</strong>:</p>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-compass ic"></i><h6>1. Gobierno</h6><p>Políticas, roles y apetito de riesgo.</p><div class="more">Un [[CCoE|Cloud Center of Excellence|Centro de Excelencia en la Nube]] que defina estándares, arquitecturas de referencia y acompañe a los equipos.</div></div>
+      <div class="icard"><i class="bi bi-bricks ic" style="color:var(--green)"></i><h6>2. Fundación segura</h6><p>Landing zone y guardrails.</p><div class="more">Multicuenta, identidad federada, registros centralizados, políticas preventivas (Capítulo 2).</div></div>
+      <div class="icard"><i class="bi bi-code-slash ic" style="color:var(--amber)"></i><h6>3. DevSecOps</h6><p>Seguridad en el ciclo de desarrollo.</p><div class="more">[[DevSecOps|Development, Security and Operations|Desarrollo, Seguridad y Operaciones]]: análisis de código e IaC, escaneo de dependencias e imágenes, políticas como código en el pipeline.</div></div>
+      <div class="icard"><i class="bi bi-eye ic" style="color:var(--violet)"></i><h6>4. Visibilidad y detección</h6><p>Registros, SIEM, CSPM.</p><div class="more">Capítulo 6: cobertura total y alertas priorizadas por riesgo.</div></div>
+      <div class="icard"><i class="bi bi-arrow-repeat ic" style="color:var(--pink)"></i><h6>5. Resiliencia</h6><p>Continuidad y respuesta.</p><div class="more">Respaldos inmutables, pruebas de recuperación, ejercicios de mesa y simulacros de incidentes.</div></div>
+      <div class="icard"><i class="bi bi-people ic" style="color:var(--blue)"></i><h6>6. Personas y proveedores</h6><p>Capacitación y gestión de terceros.</p><div class="more">Cultura de seguridad, evaluación periódica de proveedores y estrategia de salida.</div></div>
+    </div>
+
+    <h4>Hoja de ruta de 30-60-90 días</h4>
+    <div class="timeline">
+      <div class="tl-i"><b>Días 0–30 · Cimientos</b> — MFA para todos y llaves FIDO2 para administradores; proteger cuenta raíz; activar registros en todas las cuentas y regiones; bloquear acceso público a nivel organización; inventario de cuentas y datos.</div>
+      <div class="tl-i"><b>Días 31–60 · Control</b> — CSPM y línea base CIS; cifrado con CMK de datos sensibles; eliminar claves de larga duración; SIEM con detecciones prioritarias; plan de respuesta a incidentes y matriz RACI.</div>
+      <div class="tl-i"><b>Días 61–90 · Madurez</b> — landing zone y políticas como código; pipeline DevSecOps; pruebas de recuperación y ejercicio de mesa; mapeo de controles a normas aplicables; informe de riesgos a la dirección.</div>
+    </div>
+
+    <h4>Indicadores para medir y reportar</h4>
+    <ul>
+      <li><strong>KPI</strong> (<em>Key Performance Indicator</em>, indicador clave de desempeño): % de cuentas con MFA, % de recursos conformes con la línea base, tiempo medio de parcheo.</li>
+      <li><strong>KRI</strong> (<em>Key Risk Indicator</em>, indicador clave de riesgo): número de hallazgos críticos abiertos, buckets públicos detectados, claves sin rotar, privilegios excesivos.</li>
+      <li><strong>MTTD y MTTR</strong>, número de incidentes y tiempo de contención.</li>
+    </ul>
+  </section>
+
+  <section class="topic" id="c7-4" data-title="Herramientas y servicios de cumplimiento">
+    <h3><i class="bi bi-wrench-adjustable-circle ti"></i><span class="sec">7.4</span><span class="tt">Herramientas y servicios para asegurar el cumplimiento en la nube</span></h3>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Función</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody>
+      <tr><td><strong>Informes del proveedor</strong></td><td>AWS Artifact</td><td>Service Trust Portal</td><td>Compliance Resource Center</td></tr>
+      <tr><td><strong>Evaluación de configuración y desviaciones</strong></td><td>AWS Config (reglas, <em>conformance packs</em>)</td><td>Azure Policy</td><td>Organization Policy, Security Health Analytics</td></tr>
+      <tr><td><strong>Panel de cumplimiento</strong></td><td>Security Hub (estándares CIS, PCI, NIST)</td><td>Defender for Cloud (cumplimiento normativo)</td><td>Security Command Center (informes de cumplimiento)</td></tr>
+      <tr><td><strong>Evidencia para auditoría</strong></td><td>AWS Audit Manager</td><td>Microsoft Purview Compliance Manager</td><td>Assured Workloads / Compliance Manager</td></tr>
+      <tr><td><strong>Gobierno multicuenta</strong></td><td>Control Tower, Organizations (SCP)</td><td>Management Groups, Blueprints/Policy</td><td>Resource Manager, Org Policy</td></tr>
+      <tr><td><strong>Descubrimiento de datos sensibles</strong></td><td>Macie</td><td>Purview</td><td>Sensitive Data Protection</td></tr>
+      <tr><td><strong>Inventario y análisis de activos</strong></td><td>Config, Resource Explorer</td><td>Resource Graph</td><td>Cloud Asset Inventory</td></tr>
+    </tbody></table></div>
+
+    <h4>Soluciones de terceros y de código abierto</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-diagram-3-fill ic"></i><h6>CSPM / CNAPP comerciales</h6><p>Vista multinube unificada.</p><div class="more">Plataformas que evalúan postura, vulnerabilidades, identidades y datos en varias nubes, con mapeo a normas. Evalúe cobertura, falsos positivos y capacidad de automatización.</div></div>
+      <div class="icard"><i class="bi bi-github ic" style="color:var(--green)"></i><h6>Código abierto</h6><p>Auditoría y políticas como código.</p><div class="more">Prowler y ScoutSuite (auditoría de postura), Checkov y tfsec (análisis de IaC), Cloud Custodian (gobierno automatizado), Steampipe (SQL sobre APIs cloud), Open Policy Agent.</div></div>
+      <div class="icard"><i class="bi bi-clipboard-data ic" style="color:var(--amber)"></i><h6>Plataformas [[GRC|Governance, Risk and Compliance|Gobernanza, Riesgo y Cumplimiento]]</h6><p>Gestión de políticas y evidencias.</p><div class="more">Centralizan el registro de riesgos, la asignación de controles, las evidencias y las auditorías de múltiples marcos.</div></div>
+    </div>
+
+    <h4>Ejemplos de políticas como código</h4>
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs"><li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pc1" type="button">AWS Config</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pc2" type="button">Azure Policy</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pc3" type="button">OPA / Rego</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pc4" type="button">En el pipeline</button></li></ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="pc1"><p>Activar una regla administrada que detecta buckets públicos de lectura:</p>
+<pre><code>aws configservice put-config-rule --config-rule '{
+  "ConfigRuleName": "s3-bucket-public-read-prohibited",
+  "Source": { "Owner": "AWS", "SourceIdentifier": "S3_BUCKET_PUBLIC_READ_PROHIBITED" }
+}'</code></pre></div>
+        <div class="tab-pane fade" id="pc2"><p>Denegar cuentas de almacenamiento con acceso público a blobs:</p>
+<pre><code>{ "mode": "Indexed",
+  "policyRule": {
+    "if": { "allOf": [
+      { "field": "type", "equals": "Microsoft.Storage/storageAccounts" },
+      { "field": "Microsoft.Storage/storageAccounts/allowBlobPublicAccess", "notEquals": false } ] },
+    "then": { "effect": "deny" } } }</code></pre></div>
+        <div class="tab-pane fade" id="pc3"><p>Rego: rechazar un plan de Terraform si un bucket no está cifrado:</p>
+<pre><code>package terraform.s3
+deny[msg] {
+  r := input.resource_changes[_]
+  r.type == "aws_s3_bucket"
+  not r.change.after.server_side_encryption_configuration
+  msg := sprintf("El bucket %v debe cifrarse", [r.address])
+}</code></pre></div>
+        <div class="tab-pane fade" id="pc4"><p>Detener el despliegue si el análisis de IaC encuentra incumplimientos:</p>
+<pre><code>- name: Análisis de seguridad de IaC
+  run: checkov -d ./infra --framework terraform --soft-fail-on LOW --check CKV_AWS_18,CKV_AWS_19,CKV_AWS_145</code></pre></div>
+      </div>
+    </div>
+
+    <h4>Principios para elegir y operar herramientas</h4>
+    <ul>
+      <li><strong>Cubrir toda la superficie:</strong> todas las cuentas, regiones y nubes; sin puntos ciegos.</li>
+      <li><strong>Priorizar por riesgo,</strong> no por cantidad de alertas: combine gravedad, exposición, permisos y sensibilidad del dato.</li>
+      <li><strong>Automatizar la remediación</strong> de lo repetible y dejar la excepción documentada con fecha de caducidad.</li>
+      <li><strong>Conservar la evidencia</strong> con fechas e integridad.</li>
+      <li><strong>Medir y reportar</strong> a la alta dirección con indicadores comprensibles.</li>
+    </ul>
+
+    <div data-sim="checklist">
+      <script type="application/json">{"title":"Plan de cumplimiento en la nube: ¿qué tan listo está?","icon":"bi-clipboard-check","items":[["Se conocen las normas aplicables (Ley 8968, sector, GDPR, PCI DSS...) y su alcance",3],["Hay una matriz de responsabilidad compartida y los CUEC asignados",3],["Los informes SOC 2 / ISO del proveedor se descargaron y revisaron",2],["Existe un marco común de controles mapeado a las normas",2],["Se evalúa continuamente la configuración (CSPM / Config / Policy)",3],["La evidencia se recolecta automáticamente y se conserva con integridad",2],["Hay registro de riesgos con responsables, tratamiento y revisión",2],["Contratos con proveedores incluyen DPA, notificación de incidentes y salida",2],["Se realizan auditorías internas y pruebas de respuesta al menos una vez al año",2]]}</script>
+    </div>
+
+    <div class="callout tip"><div class="ttl"><i class="bi bi-flag"></i> Cierre del libro</div>
+      <p>La seguridad en la nube descansa en tres ideas que se repiten en todos los capítulos: <strong>(1) conozca qué le corresponde proteger</strong> (responsabilidad compartida); <strong>(2) proteja identidades, datos y configuración</strong> con mínimo privilegio, cifrado y guardrails; y <strong>(3) vea y demuestre lo que ocurre</strong> con registros, detección, respuesta y evidencia de cumplimiento. Aplique el ciclo: <em>gobernar → proteger → detectar → responder → mejorar</em>.</p></div>
+
+    <div class="quiz" data-quiz="c7"></div>
+  </section>
+  </div>
+</section>
+
+<div id="pager"></div>
+<footer class="bk">Seguridad en la Nube · Libro digital interactivo · Contenido educativo: valide normas, artículos legales y servicios de proveedores con las fuentes oficiales vigentes.</footer>
+</div></main>
+<template id="case-capone">
+      <p><strong>Qué ocurrió.</strong> En 2019, Capital One informó que una persona accedió sin autorización a información de aproximadamente 100 millones de personas en EE. UU. y 6 millones en Canadá (Capital One, 2019).</p>
+      <p><strong>Cómo.</strong> Un <em>firewall</em> de aplicaciones web mal configurado permitió una <strong>SSRF</strong> que consultó el servicio de metadatos y obtuvo credenciales temporales de un rol con permisos amplios sobre almacenamiento. Con ellas se listaron y copiaron buckets de S3.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Mínimo privilegio: el rol de un WAF no necesitaba leer cientos de buckets.</li><li>IMDSv2 y filtros de salida contra SSRF.</li><li>Alertas sobre uso anómalo de credenciales y sobre grandes lecturas de objetos.</li><li>Gestión de configuraciones y pruebas de seguridad continuas.</li></ul>
+      <p><strong>Responsabilidad:</strong> fue un fallo de configuración del <em>cliente</em>, no de la infraestructura de AWS; ilustra con claridad el modelo de responsabilidad compartida (Capítulo 3). La autoridad bancaria estadounidense (OCC) impuso posteriormente una sanción multimillonaria a la entidad.</p>
+    </template>
+<template id="case-codespaces">
+      <p><strong>Qué ocurrió.</strong> En junio de 2014, la empresa de alojamiento de repositorios <em>Code Spaces</em> sufrió un ataque contra su panel de control en AWS. El atacante exigió dinero y, al intentar la empresa recuperar el control, <strong>borró datos, respaldos y recursos</strong>.</p>
+      <p><strong>Resultado.</strong> La empresa cesó sus operaciones: ilustró que los respaldos almacenados en la <em>misma cuenta</em> y bajo las mismas credenciales no protegen ante un atacante con privilegios administrativos.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>MFA en todas las cuentas privilegiadas, y cuenta raíz sin uso cotidiano.</li><li>Respaldos en cuenta separada, con inmutabilidad (Object Lock) y credenciales distintas.</li><li>Separación de funciones y alertas ante eliminaciones masivas.</li></ul>
+    </template>
+<template id="case-uber">
+      <p><strong>Qué ocurrió.</strong> En 2016 atacantes accedieron a un repositorio privado de código donde se habían incluido <strong>credenciales de AWS</strong>, y con ellas a datos de usuarios y conductores almacenados en la nube. El caso se hizo público en 2017 y destacó por la gestión del incidente (pago a los atacantes y ocultamiento inicial).</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Nunca guardar secretos en el código: usar gestores de secretos y roles temporales.</li><li>Escaneo de secretos en repositorios y en el historial.</li><li>Notificación de incidentes conforme a la ley: ocultar una brecha agrava la responsabilidad.</li></ul>
+    </template>
+<template id="case-snowflake">
+      <p><strong>Qué ocurrió.</strong> En 2024, el grupo identificado por Mandiant como UNC5537 accedió a instancias de clientes de Snowflake usando <strong>credenciales previamente robadas mediante malware de tipo <em>infostealer</em></strong>. Las cuentas afectadas <strong>no tenían autenticación multifactor</strong> ni restricciones de red (Mandiant, 2024).</p>
+      <p><strong>Aprendizaje.</strong> La plataforma del proveedor no fue vulnerada: el fallo estuvo en la gestión de identidades del cliente. Es un ejemplo de <em>SaaS</em> donde la identidad es siempre responsabilidad del cliente.</p>
+      <ul><li>MFA obligatorio y políticas de red (listas de IP permitidas).</li><li>Rotación de credenciales expuestas y detección de inicios de sesión anómalos.</li><li>Protección de los equipos que acceden (anti-infostealer, [[EDR|Endpoint Detection and Response|Detección y Respuesta en Endpoints]]).</li></ul>
+    </template>
+<template id="case-storm">
+      <p><strong>Qué ocurrió.</strong> En 2023 un actor de amenazas, conocido como Storm-0558, falsificó tokens de autenticación usando una clave de firma robada del proveedor, y accedió a buzones de correo en Exchange Online de unas decenas de organizaciones, incluidas agencias gubernamentales. La detección vino de <strong>registros avanzados que los clientes habían habilitado</strong>.</p>
+      <p><strong>Importancia.</strong> El <em>Cyber Safety Review Board</em> de EE. UU. concluyó que el incidente era evitable y criticó la cultura de seguridad del proveedor (Cyber Safety Review Board, 2024). Demuestra que el <strong>proveedor también puede fallar</strong>, y que el cliente debe: (1) exigir transparencia, (2) habilitar registros detallados y (3) tener planes de contingencia.</p>
+    </template>
+<template id="case-log4shell">
+      <p><strong>Qué ocurrió.</strong> En diciembre de 2021 se divulgó <strong>CVE-2021-44228 (Log4Shell)</strong>, una vulnerabilidad de ejecución remota de código en la biblioteca Java Log4j, con puntuación CVSS máxima (10.0). Miles de aplicaciones desplegadas en VM y contenedores en la nube quedaron expuestas.</p>
+      <p><strong>¿De quién fue la responsabilidad?</strong> En IaaS y CaaS, <strong>el cliente</strong> era dueño de las aplicaciones y de las dependencias; los proveedores publicaron mitigaciones (reglas de WAF, parches en servicios gestionados), pero cada cliente debía inventariar y actualizar sus cargas. En servicios totalmente gestionados, el proveedor aplicó los parches.</p>
+      <ul><li>Mantener inventario de software y dependencias (SBOM).</li><li>Proceso de parcheo urgente con ventanas definidas.</li><li>Reglas de WAF y segmentación como control compensatorio.</li></ul>
+    </template>
+<template id="case-chaosdb">
+      <p><strong>Qué ocurrió.</strong> En agosto de 2021 investigadores de seguridad revelaron que una función de cuadernos Jupyter en Azure Cosmos DB podía permitir a un atacante obtener las claves primarias de bases de datos de <em>otros</em> clientes. Microsoft corrigió la vulnerabilidad y notificó a los clientes potencialmente afectados recomendándoles <strong>regenerar sus claves</strong>.</p>
+      <p><strong>Lección de responsabilidad compartida.</strong> La causa estaba <strong>del lado del proveedor</strong>, pero la mitigación final (rotar claves, revisar registros de acceso) estaba <strong>del lado del cliente</strong>. Por eso importan: claves rotables, registros activados, autenticación basada en identidad (en lugar de claves compartidas) y canales de notificación de seguridad del proveedor.</p>
+    </template>
+<template id="case-uber2022"><p><strong>Qué ocurrió.</strong> En septiembre de 2022 un atacante obtuvo las credenciales de un contratista de Uber (probablemente robadas con malware y vendidas) y, al toparse con MFA, <strong>envió repetidas notificaciones de aprobación</strong> hasta que el contratista aceptó una. Con acceso a la red interna encontró credenciales privilegiadas en scripts y accedió a varios sistemas (Uber, 2022).</p><p><strong>Lecciones:</strong></p><ul><li>MFA por notificación simple es débil: exigir coincidencia de número o FIDO2.</li><li>Nunca dejar secretos en scripts compartidos; usar gestor de secretos.</li><li>Segmentar y aplicar mínimo privilegio a contratistas.</li></ul></template>
+<template id="case-goldensaml"><p><strong>Qué ocurrió.</strong> En la campaña contra SolarWinds (2020), los atacantes, tras comprometer servidores de federación locales, obtuvieron material criptográfico para <strong>forjar aserciones SAML</strong> (técnica llamada «Golden SAML») y acceder a recursos en la nube como cualquier usuario, sin pasar por contraseña ni MFA (CISA, 2020).</p><p><strong>Lección:</strong> el IdP y sus claves de firma son activos de máxima criticidad («nivel 0»). Hay que aislarlos, monitorearlos, rotar claves de firma y vigilar la creación de federaciones o certificados nuevos.</p></template>
+<template id="case-sastoken"><p><strong>Qué ocurrió.</strong> En 2023 investigadores de Wiz descubrieron que un repositorio público de investigación de IA de Microsoft incluía un enlace <strong>SAS</strong> ([[SAS|Shared Access Signature|Firma de Acceso Compartido]]) de Azure Storage configurado con permisos excesivos (control total, no solo lectura), sin expiración razonable y sobre toda la cuenta de almacenamiento. Expuso decenas de terabytes de datos internos, incluidas copias de seguridad de equipos y secretos (Wiz, 2023). Microsoft revocó el enlace tras ser notificada.</p><p><strong>Lecciones:</strong></p><ul><li>Los tokens de acceso compartido deben tener el <strong>mínimo alcance, permisos y vida útil</strong>.</li><li>Preferir identidades y roles frente a tokens portables; usar políticas de acceso almacenadas para poder revocarlos.</li><li>Inventariar y monitorear los enlaces emitidos; escanear repositorios en busca de secretos.</li></ul></template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="toc.js"></script>
+<script src="glossary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

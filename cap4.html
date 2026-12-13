@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 4 · Autenticación y autorización (IAM) — Seguridad en la Nube</title>
+<meta name="description" content="Libro interactivo de Seguridad en la Nube (Cloud Security): fundamentos, modelos, responsabilidad compartida, IAM, cifrado, monitoreo y cumplimiento con enfoque AWS, Azure, GCP y Costa Rica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M20 42a9 9 0 0 1 1-18 12 12 0 0 1 23 3 7 7 0 0 1-1 15z' fill='%23041019'/%3E%3C/svg%3E">
+</head>
+<body data-page="cap4">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div id="readProgress"><i></i></div>
+
+<aside id="sidebar" aria-label="Índice del libro">
+  <a class="sb-brand" href="index.html" style="text-decoration:none">
+    <div class="logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>
+    <div><h1>SEGURIDAD EN LA NUBE</h1><small>cloud-security // libro interactivo</small></div>
+  </a>
+  <div class="sb-global"><div class="d-flex justify-content-between"><span>PROGRESO GLOBAL</span><b id="globalPct">0%</b></div><div class="bar"><i id="globalBar"></i></div></div>
+  <nav id="toc"></nav>
+  <div class="p-3 border-top" style="border-color:var(--line)!important;display:flex;gap:.5rem">
+    <a class="tb-btn" href="index.html" title="Inicio"><i class="bi bi-house-door"></i></a>
+    <button class="tb-btn flex-fill" id="btnGloss" data-bs-toggle="offcanvas" data-bs-target="#glossary"><i class="bi bi-book-half"></i> Glosario</button>
+    <button class="tb-btn" id="btnReset" title="Reiniciar progreso"><i class="bi bi-arrow-counterclockwise"></i></button>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button class="tb-btn d-lg-none" id="btnMenu" aria-label="Menú"><i class="bi bi-list"></i></button>
+  <div class="crumb" id="crumb"><b>Seguridad en la Nube</b> · Libro interactivo</div>
+  <button class="tb-btn d-none d-md-inline-block" onclick="window.print()" title="Imprimir / PDF"><i class="bi bi-printer"></i></button>
+  <button class="tb-btn" id="btnMute" title="Silenciar efectos de sonido"></button>
+</header>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="glossary">
+  <div class="offcanvas-header"><h5 class="offcanvas-title">Glosario de siglas (<span id="glossCount">0</span>)</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><input id="glossSearch" class="form-control mb-3" placeholder="Buscar sigla o término…"><div id="glossList"></div></div>
+</div>
+
+<div class="modal fade" id="caseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-exclamation-octagon-fill text-warning"></i> <span id="caseTitle">Caso real</span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="caseBody"></div>
+</div></div></div>
+
+<div id="toasts" style="position:fixed;right:1rem;bottom:1rem;z-index:2000;max-width:340px"></div>
+
+<main><div class="wrap" id="book">
+
+<!-- ===================== CAPÍTULO 4 ===================== -->
+<section class="chapter" id="cap4" data-n="4" data-title="Autenticación y autorización (IAM)">
+  <header class="chapter-hero">
+    <div class="hero-orb"><i class="bi bi-person-badge"></i><span class="ring"></span><span class="ring r2"></span></div><div class="bgnum">4</div>
+    <div class="num">Capítulo 4</div>
+    <h2>Autenticación y autorización (IAM)</h2>
+    <ul class="objectives">
+      <li>Explicar los conceptos de la gestión de identidades y accesos y sus componentes en AWS, Azure y GCP.</li>
+      <li>Comparar métodos de autenticación y elegir factores resistentes al <em>phishing</em>.</li>
+      <li>Evaluar políticas de autorización (RBAC, ABAC, denegaciones explícitas, límites y SCP) y reconocer rutas de escalada de privilegios.</li>
+      <li>Aplicar buenas prácticas: mínimo privilegio, acceso temporal, revisión de accesos y gestión de cuentas privilegiadas.</li>
+    </ul>
+    <div class="audio-slot"></div>
+  </header>
+  <div class="chapter-body">
+
+  <section class="topic" id="c4-1" data-title="Conceptos básicos de IAM">
+    <h3><i class="bi bi-person-vcard ti"></i><span class="sec">4.1</span><span class="tt">Conceptos básicos de gestión de acceso e identidades</span></h3>
+    <p>En el Capítulo 1 dijimos que, en la nube, <strong>la identidad es el nuevo perímetro</strong>. Este capítulo explica cómo se construye y se protege. La <strong>gestión de identidades y accesos</strong> (<em>IAM</em>) es el conjunto de procesos, políticas y tecnologías que garantiza que <em>la persona o el sistema correcto accede al recurso correcto, por la razón correcta y durante el tiempo correcto</em>.</p>
+
+    <h4>Autenticación, autorización y trazabilidad</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-person-check ic"></i><h6>Autenticación (AuthN)</h6><p>¿Quién es usted?</p><div class="more">Verificar la identidad que se afirma: contraseña, código, llave de seguridad, certificado. Resultado: una <strong>identidad verificada</strong> (por ejemplo, un <em>token</em> de sesión).</div></div>
+      <div class="icard"><i class="bi bi-door-open ic" style="color:var(--green)"></i><h6>Autorización (AuthZ)</h6><p>¿Qué puede hacer?</p><div class="more">Decidir si esa identidad puede ejecutar una acción sobre un recurso, según políticas. Es una decisión <strong>por cada solicitud</strong>.</div></div>
+      <div class="icard"><i class="bi bi-journal-text ic" style="color:var(--amber)"></i><h6>Trazabilidad (Accounting)</h6><p>¿Qué hizo?</p><div class="more">Registrar quién hizo qué, cuándo y desde dónde. Es la base de la auditoría y de la respuesta a incidentes (Capítulo 6).</div></div>
+    </div>
+
+    <h4>Vocabulario esencial</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Término</th><th>Significado</th><th>Ejemplo</th></tr></thead><tbody>
+      <tr><td><strong>Identidad / principal</strong></td><td>Entidad que puede autenticarse y actuar.</td><td>Un usuario, un servicio, una aplicación, una VM.</td></tr>
+      <tr><td><strong>Credencial</strong></td><td>Prueba de identidad.</td><td>Contraseña, clave de acceso, certificado, token.</td></tr>
+      <tr><td><strong>Grupo</strong></td><td>Conjunto de identidades con los mismos permisos.</td><td>«Analistas-Finanzas».</td></tr>
+      <tr><td><strong>Rol</strong></td><td>Conjunto de permisos que una identidad puede <em>asumir</em> temporalmente.</td><td>Rol «LecturaBackups» asumido por una función Lambda.</td></tr>
+      <tr><td><strong>Política</strong></td><td>Documento que define permisos o restricciones.</td><td>Documento [[JSON|JavaScript Object Notation|Notación de Objetos de JavaScript]] con <em>Allow</em>/<em>Deny</em>.</td></tr>
+      <tr><td><strong>Permiso</strong></td><td>Acción concreta sobre un tipo de recurso.</td><td><code>s3:GetObject</code></td></tr>
+      <tr><td><strong>Ámbito (<em>scope</em>)</strong></td><td>Dónde aplica el permiso.</td><td>Cuenta, suscripción, proyecto, carpeta, recurso.</td></tr>
+    </tbody></table></div>
+
+    <h4>Identidades humanas e identidades de máquina</h4>
+    <p>La nube tiene <strong>muchas más identidades de máquina que humanas</strong>: servicios, funciones, contenedores, canalizaciones de despliegue, aplicaciones de terceros. Las identidades de máquina no usan MFA y suelen acumular permisos excesivos y credenciales olvidadas; son el objetivo predilecto de los atacantes. La regla moderna es <strong>evitar credenciales de larga duración</strong>: usar <em>roles</em> asumidos y credenciales temporales emitidas por la plataforma.</p>
+
+    <h4>Federación y Single Sign-On</h4>
+    <p>En lugar de crear usuarios locales en cada nube, las organizaciones <strong>federan</strong> la identidad con un <strong>[[IdP|Identity Provider|Proveedor de Identidad]]</strong> corporativo (Microsoft Entra ID, Okta, Google Workspace, Active Directory Federation Services). El usuario inicia sesión una vez y accede a muchas aplicaciones: [[SSO|Single Sign-On|Inicio de Sesión Único]]. Así se centralizan políticas, MFA, altas y bajas.</p>
+    <figure class="fig">
+      <svg viewBox="0 0 880 260" role="img" aria-label="Flujo de federación con SSO">
+        <defs><marker id="f4" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9z" fill="#22d3ee"/></marker></defs>
+        <g class="svg-t" text-anchor="middle">
+          <rect x="20" y="95" width="120" height="70" rx="12" fill="#0e1627" stroke="#8a9bbb"/><text x="80" y="125" class="svg-h">Usuario</text><text x="80" y="145">navegador</text>
+          <rect x="330" y="20" width="200" height="80" rx="12" fill="rgba(167,139,250,.12)" stroke="#a78bfa"/><text x="430" y="52" class="svg-h" fill="#a78bfa">Proveedor de identidad</text><text x="430" y="74">autentica + MFA + política</text>
+          <rect x="700" y="95" width="160" height="70" rx="12" fill="rgba(251,191,36,.12)" stroke="#fbbf24"/><text x="780" y="125" class="svg-h" fill="#fbbf24">Nube / SaaS</text><text x="780" y="145">proveedor de servicio</text>
+          <rect x="330" y="170" width="200" height="70" rx="12" fill="#0e1627" stroke="#34d399"/><text x="430" y="200" class="svg-h" fill="#34d399">Recurso protegido</text><text x="430" y="220">credencial temporal</text>
+        </g>
+        <g stroke="#22d3ee" stroke-width="2" fill="none" marker-end="url(#f4)" class="flow-line">
+          <path id="p1" d="M140 115C220 100 260 70 330 65"/><path id="p2" d="M330 85C260 110 220 130 150 145"/><path id="p3" d="M140 150C300 170 560 150 700 140"/><path id="p4" d="M780 165C780 220 640 215 530 205"/>
+        </g>
+        <g font-size="11" class="svg-t" fill="#9fb2d4"><text x="200" y="70">① solicita acceso</text><text x="190" y="150">② token firmado</text><text x="420" y="160">③ presenta el token</text><text x="620" y="232">④ asume rol</text></g>
+        <circle r="5" fill="#22d3ee"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" path="M140 115C220 100 260 70 330 65 M330 85C260 110 220 130 150 145 M140 150C300 170 560 150 700 140 M780 165C780 220 640 215 530 205"/></circle>
+      </svg>
+      <figcaption>Fig. 4.1 — Federación: la nube <em>confía</em> en el IdP; la contraseña nunca llega a la nube.</figcaption>
+    </figure>
+
+    <p>Los protocolos clave son [[SAML|Security Assertion Markup Language|Lenguaje de Marcado para Aserciones de Seguridad]] (empresarial, basado en XML), [[OAuth|Open Authorization|Autorización Abierta]] 2.0 (delegación de acceso a APIs, RFC 6749) y [[OIDC|OpenID Connect|OpenID Connect (capa de identidad sobre OAuth 2.0)]] (autenticación moderna con <em>tokens</em>). Para el aprovisionamiento automático de usuarios se usa [[SCIM|System for Cross-domain Identity Management|Sistema de Gestión de Identidad entre Dominios]].</p>
+
+    <h4>Ciclo de vida de la identidad: ingreso, movimiento y salida</h4>
+<pre class="mermaid">flowchart LR
+  J["Ingreso: se crea la identidad y se asignan roles base"] --> M["Movimiento: cambio de área, se ajustan permisos"]
+  M --> R["Revisión periódica de accesos"]
+  R --> M
+  R --> L["Salida: baja inmediata de cuentas, claves y sesiones"]
+  L --> A["Auditoría: evidencia de la baja"]</pre>
+    <p>El fallo más común es el <strong>acceso huérfano</strong>: cuentas y claves de personas o proyectos que ya no existen. Automatice altas y bajas desde la fuente de verdad de recursos humanos.</p>
+
+    <h4>El IAM de cada proveedor</h4>
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs"><li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#i1" type="button">AWS</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#i2" type="button">Azure</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#i3" type="button">Google Cloud</button></li></ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="i1"><p><strong>AWS IAM</strong>: usuarios, grupos, roles y políticas dentro de cada cuenta. <strong>IAM Identity Center</strong> centraliza el acceso federado a múltiples cuentas. Roles asumidos con <em>AWS STS</em> entregan credenciales temporales. Cada cuenta tiene un <strong>usuario raíz</strong> con poder total que debe protegerse con MFA y casi nunca usarse.</p></div>
+        <div class="tab-pane fade" id="i2"><p><strong>Microsoft Entra ID</strong> (antes Azure AD) es el directorio e IdP; <strong>Azure RBAC</strong> controla el acceso a recursos por ámbito (grupo de administración → suscripción → grupo de recursos → recurso). Las <strong>identidades administradas</strong> eliminan secretos en aplicaciones. <strong>Acceso condicional</strong> aplica políticas según riesgo.</p></div>
+        <div class="tab-pane fade" id="i3"><p><strong>Cloud IAM</strong> otorga <em>roles</em> (conjuntos de permisos) a <em>principales</em> sobre recursos, con herencia en la jerarquía organización → carpeta → proyecto. <strong>Cuentas de servicio</strong> representan a las aplicaciones; <strong>Workload Identity Federation</strong> permite usar identidades externas sin descargar claves.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="topic" id="c4-2" data-title="Autenticación y seguridad">
+    <h3><i class="bi bi-fingerprint ti"></i><span class="sec">4.2</span><span class="tt">Autenticación y seguridad</span></h3>
+    <p>Autenticar es demostrar una identidad. Se puede hacer con tres tipos de <strong>factores</strong>:</p>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-key ic"></i><h6>Algo que sabe</h6><p>Contraseña, PIN.</p><div class="more">Vulnerable a <em>phishing</em>, reutilización y filtraciones.</div></div>
+      <div class="icard"><i class="bi bi-phone ic" style="color:var(--green)"></i><h6>Algo que tiene</h6><p>Teléfono, llave física, certificado.</p><div class="more">Más robusto; las llaves criptográficas no se pueden «dar» a un sitio falso.</div></div>
+      <div class="icard"><i class="bi bi-fingerprint ic" style="color:var(--amber)"></i><h6>Algo que es</h6><p>Huella, rostro.</p><div class="more">Se usa localmente para desbloquear un autenticador; los datos biométricos no deberían salir del dispositivo.</div></div>
+    </div>
+    <p>La <strong>autenticación multifactor</strong> (MFA) combina al menos dos factores de categorías distintas. Pero no todas las MFA son iguales:</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Método</th><th>Resistencia al <em>phishing</em></th><th>Comentario</th></tr></thead><tbody>
+      <tr><td>Contraseña sola</td><td><span class="pill bad">Muy baja</span></td><td>Insuficiente para cuentas en la nube.</td></tr>
+      <tr><td>Código por SMS</td><td><span class="pill bad">Baja</span></td><td>Vulnerable a intercambio de SIM e interceptación.</td></tr>
+      <tr><td>Notificación <em>push</em></td><td><span class="pill mid">Media</span></td><td>Vulnerable a «fatiga de MFA» si no exige número de coincidencia.</td></tr>
+      <tr><td>Código [[TOTP|Time-based One-Time Password|Contraseña de un Solo Uso Basada en Tiempo]]</td><td><span class="pill mid">Media</span></td><td>Buena base; un sitio falso puede retransmitir el código.</td></tr>
+      <tr><td>[[FIDO2|Fast IDentity Online 2|Identidad Rápida en Línea 2]] / WebAuthn / <em>passkeys</em></td><td><span class="pill ok">Alta</span></td><td>Criptografía de clave pública ligada al dominio legítimo.</td></tr>
+    </tbody></table></div>
+
+    <div class="callout fund"><div class="ttl"><i class="bi bi-lightbulb"></i> Fundamento previo necesario · Hash de contraseñas y tokens</div>
+      <p>Un sistema serio no guarda su contraseña, sino su <strong>hash</strong> (resultado irreversible de una función como bcrypt o Argon2, con una «sal» aleatoria). Tras autenticarse, recibe un <strong>token</strong>: una cadena firmada que prueba su sesión. Un [[JWT|JSON Web Token|Token Web JSON]] tiene tres partes (<em>encabezado.carga.firma</em>) codificadas en Base64; la firma impide alterar su contenido, pero <strong>no lo cifra</strong>: cualquiera puede leerlo. Robar un token equivale a robar la sesión, por eso deben ser de vida corta y estar ligados al dispositivo cuando sea posible (RFC 7519).</p></div>
+
+    <h4>Principales ataques a la autenticación</h4>
+    <div class="accordion" id="acc42">
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#at1">Credential stuffing y fuerza bruta</button></h2><div id="at1" class="accordion-collapse collapse show" data-bs-parent="#acc42"><div class="accordion-body">Prueba masiva de credenciales filtradas en otros sitios. Mitigación: MFA, bloqueo progresivo, detección de contraseñas comprometidas, protección de bots.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#at2">Phishing y adversario en el medio (AiTM)</button></h2><div id="at2" class="accordion-collapse collapse" data-bs-parent="#acc42"><div class="accordion-body">Sitios falsos que retransmiten usuario, contraseña <em>y</em> código MFA, robando la sesión. Mitigación: FIDO2, acceso condicional con dispositivos administrados, tokens ligados al dispositivo.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#at3">Fatiga de MFA (<em>push bombing</em>)</button></h2><div id="at3" class="accordion-collapse collapse" data-bs-parent="#acc42"><div class="accordion-body">El atacante, con la contraseña, dispara decenas de notificaciones hasta que la víctima aprueba una. Mitigación: coincidencia de número, límites de intentos, alertas, FIDO2. Ver el caso Uber 2022 abajo.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#at4">Robo de tokens y de claves de acceso</button></h2><div id="at4" class="accordion-collapse collapse" data-bs-parent="#acc42"><div class="accordion-body">Malware <em>infostealer</em>, repositorios con claves, <em>cookies</em> de sesión robadas. Mitigación: credenciales temporales, EDR, políticas de sesión, escaneo de secretos, rotación y revocación inmediata.</div></div></div>
+    </div>
+    <div class="cards">
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-car-front"></i> Uber (2022)</h6><p>Fatiga de MFA contra un contratista.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="uber2022" data-title="Uber · 2022">Abrir caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-patch-exclamation"></i> Golden SAML (2020)</h6><p>Abuso de la confianza en el IdP.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="goldensaml" data-title="SolarWinds · Golden SAML · 2020">Abrir caso</button></div>
+    </div>
+
+    <h4>Autenticar identidades de máquina</h4>
+    <ul>
+      <li><strong>Roles temporales:</strong> la VM o función asume un rol y recibe credenciales que caducan (AWS STS, identidades administradas de Azure, cuentas de servicio adjuntas en GCP).</li>
+      <li><strong>Federación de identidades de carga de trabajo:</strong> una canalización de CI/CD obtiene acceso con un token OIDC de corta vida, sin guardar claves en el repositorio.</li>
+      <li><strong>Gestores de secretos</strong> para lo que no pueda evitarse: con rotación automática y auditoría.</li>
+      <li><strong>mTLS</strong> y certificados de corta duración entre servicios.</li>
+    </ul>
+<pre><code><span class="tk-c"># Antes: clave de larga duración en el repositorio (MAL)</span>
+AWS_ACCESS_KEY_ID=AKIA...  AWS_SECRET_ACCESS_KEY=...
+
+<span class="tk-c"># Después: el pipeline asume un rol mediante OIDC, credenciales de ~1 hora (BIEN)</span>
+- uses: aws-actions/configure-aws-credentials@v4
+  with:
+    role-to-assume: arn:aws:iam::123456789012:role/deploy-app
+    aws-region: us-east-1</code></pre>
+
+    <div data-sim="login"></div>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-journal-check"></i> Guía de referencia</div><p>El <em>NIST SP 800-63B</em> (Grassi et al., 2017) establece niveles de garantía de autenticación y recomienda: longitud mínima antes que complejidad, <strong>no forzar rotaciones periódicas</strong> sin sospecha de compromiso, rechazar contraseñas filtradas y favorecer autenticadores criptográficos.</p></div>
+  </section>
+
+  <section class="topic" id="c4-3" data-title="Autorización y control de acceso">
+    <h3><i class="bi bi-key ti"></i><span class="sec">4.3</span><span class="tt">Autorización y control de acceso</span></h3>
+    <p>Una vez autenticada la identidad, la <strong>autorización</strong> decide qué puede hacer. Existen varios modelos de control de acceso:</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Modelo</th><th>Cómo decide</th><th>Fortaleza / límite</th></tr></thead><tbody>
+      <tr><td>[[DAC|Discretionary Access Control|Control de Acceso Discrecional]]</td><td>El propietario del recurso reparte permisos.</td><td>Flexible, pero propenso a exceso de permisos.</td></tr>
+      <tr><td>[[MAC|Mandatory Access Control|Control de Acceso Obligatorio]]</td><td>Etiquetas de sensibilidad impuestas por el sistema.</td><td>Muy estricto (entornos militares, clasificados).</td></tr>
+      <tr><td><strong>RBAC</strong></td><td>Permisos agrupados en roles asignados a identidades.</td><td>Simple y auditable; puede generar «explosión de roles».</td></tr>
+      <tr><td>[[ABAC|Attribute-Based Access Control|Control de Acceso Basado en Atributos]]</td><td>Atributos de la identidad, recurso y contexto (etiquetas, hora, ubicación).</td><td>Muy granular y escalable; requiere buen gobierno de atributos.</td></tr>
+      <tr><td>ReBAC</td><td>Relaciones entre entidades (propietario, miembro de).</td><td>Útil en aplicaciones colaborativas.</td></tr>
+    </tbody></table></div>
+
+    <h4>Anatomía de una política</h4>
+    <p>Casi todas las políticas responden a: <strong>quién</strong> (principal), <strong>qué</strong> (acción), <strong>sobre qué</strong> (recurso), <strong>en qué condiciones</strong> y <strong>efecto</strong> (permitir o denegar). Ejemplo en AWS: permitir lectura de un solo prefijo, solo con MFA:</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["s3:GetObject"],
+    "Resource": "arn:aws:s3:::corp-datos/finanzas/*",
+    "Condition": { "Bool": { "aws:MultiFactorAuthPresent": "true" } }
+  }]
+}</code></pre>
+    <p>El recurso se identifica con un [[ARN|Amazon Resource Name|Nombre de Recurso de Amazon]]. Comparemos cómo expresan lo mismo los tres proveedores:</p>
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs"><li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#z1" type="button">AWS</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#z2" type="button">Azure</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#z3" type="button">Google Cloud</button></li></ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="z1"><p>Tipos de política: <strong>basadas en identidad</strong>, <strong>basadas en recurso</strong> (política de bucket), <strong>límites de permisos</strong> (<em>permissions boundary</em>), <strong>[[SCP|Service Control Policy|Política de Control de Servicios]]</strong> de la organización y políticas de sesión. Regla de oro: <strong>un <code>Deny</code> explícito siempre gana</strong>.</p></div>
+        <div class="tab-pane fade" id="z2"><p><strong>Azure RBAC</strong>: una <em>asignación de rol</em> vincula (principal, definición de rol, ámbito). Roles integrados: Owner, Contributor, Reader; se prefieren roles específicos. Existen <em>deny assignments</em> (generados por Blueprints/servicios) y <strong>PIM</strong> para activación temporal.</p>
+<pre><code>az role assignment create --assignee &lt;objectId&gt; \
+  --role "Storage Blob Data Reader" \
+  --scope /subscriptions/&lt;sub&gt;/resourceGroups/rg-prod/providers/Microsoft.Storage/storageAccounts/stcorpdatos</code></pre></div>
+        <div class="tab-pane fade" id="z3"><p><strong>Cloud IAM</strong>: <em>bindings</em> (rol → miembros) con <strong>condiciones</strong> opcionales; roles básicos (Owner/Editor/Viewer, demasiado amplios), predefinidos y personalizados. Existen <strong>políticas de denegación</strong> que prevalecen sobre las de permiso.</p>
+<pre><code>gcloud projects add-iam-policy-binding mi-proyecto \
+  --member="serviceAccount:app@mi-proyecto.iam.gserviceaccount.com" \
+  --role="roles/storage.objectViewer" \
+  --condition='expression=resource.name.startsWith("projects/_/buckets/corp-datos/objects/finanzas/"),title=solo-finanzas'</code></pre></div>
+      </div>
+    </div>
+
+    <h4>¿Cómo decide la plataforma? Lógica de evaluación (simplificada)</h4>
+<pre class="mermaid">flowchart TD
+  S["Solicitud autenticada"] --> D{"¿Hay un Deny explícito?"}
+  D -->|Sí| X["DENEGAR"]
+  D -->|No| O{"¿La SCP u organización permite la acción?"}
+  O -->|No| X
+  O -->|Sí| B{"¿Pasa el límite de permisos, si existe?"}
+  B -->|No| X
+  B -->|Sí| A{"¿Algún Allow aplicable: identidad o recurso?"}
+  A -->|No| X
+  A -->|Sí| P["PERMITIR"]</pre>
+    <div data-sim="iameval"></div>
+
+    <h4>Escalada de privilegios: el riesgo oculto de los permisos «inocentes»</h4>
+    <p>Un permiso aparentemente menor puede convertirse en administrador. Ejemplos clásicos en AWS (y sus equivalentes en otras nubes):</p>
+    <ul>
+      <li><code>iam:PassRole</code> + <code>ec2:RunInstances</code> o <code>lambda:CreateFunction</code>: crear un recurso que ejecute código con un rol más poderoso.</li>
+      <li><code>iam:CreatePolicyVersion</code> / <code>iam:AttachUserPolicy</code>: concederse a sí mismo permisos.</li>
+      <li><code>iam:CreateAccessKey</code> sobre otro usuario: tomar su identidad.</li>
+      <li><code>sts:AssumeRole</code> hacia roles con relación de confianza demasiado abierta (<code>"Principal": {"AWS": "*"}</code>).</li>
+      <li><strong>Problema del suplente confundido</strong> (<em>confused deputy</em>): un servicio de terceros usa su rol para actuar en nombre de otro cliente. Se mitiga con <code>ExternalId</code> y condiciones de cuenta de origen.</li>
+    </ul>
+    <p>Herramientas como <em>IAM Access Analyzer</em> (AWS), <em>Entra Permissions Management</em> (Azure) y <em>Policy Analyzer / Recommender</em> (GCP) detectan accesos externos y permisos no utilizados.</p>
+  </section>
+
+  <section class="topic" id="c4-4" data-title="Buenas prácticas de IAM">
+    <h3><i class="bi bi-patch-check ti"></i><span class="sec">4.4</span><span class="tt">Buenas prácticas</span></h3>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-person-lock ic"></i><h6>Proteja la cuenta raíz</h6><p>Poder total sin límites.</p><div class="more">MFA fuerte (llave física), sin claves de acceso, correo exclusivo, uso solo en emergencias y alerta en cada inicio de sesión. Equivalente: administradores globales en Entra y propietarios de organización en GCP.</div></div>
+      <div class="icard"><i class="bi bi-arrows-collapse ic" style="color:var(--green)"></i><h6>Mínimo privilegio continuo</h6><p>No solo al inicio.</p><div class="more">Comience con permisos mínimos, amplíe con justificación y <strong>reduzca</strong> con datos de uso real (últimos accesos, Access Analyzer).</div></div>
+      <div class="icard"><i class="bi bi-hourglass-split ic" style="color:var(--amber)"></i><h6>Acceso justo a tiempo</h6><p>Privilegios temporales.</p><div class="more">[[JIT|Just-In-Time|Justo a Tiempo]] mediante [[PIM|Privileged Identity Management|Gestión de Identidades Privilegiadas]] o aprobaciones: el administrador «activa» el rol por horas, con motivo y aprobación.</div></div>
+      <div class="icard"><i class="bi bi-diagram-2 ic" style="color:var(--violet)"></i><h6>Separación de funciones</h6><p>Nadie controla todo.</p><div class="more">La [[SoD|Segregation of Duties|Segregación de Funciones]] separa, por ejemplo, quien despliega de quien aprueba y quien audita los registros.</div></div>
+      <div class="icard"><i class="bi bi-arrow-repeat ic" style="color:var(--pink)"></i><h6>Revisión y rotación</h6><p>Certificación de accesos.</p><div class="more">Revisiones trimestrales de usuarios privilegiados y de roles con confianza externa; rotación y expiración de claves; eliminación de cuentas inactivas.</div></div>
+      <div class="icard"><i class="bi bi-ui-checks ic" style="color:var(--blue)"></i><h6>Controles preventivos centrales</h6><p>Guardrails.</p><div class="more">SCP, Azure Policy y Organization Policy para impedir acciones peligrosas (crear usuarios con claves, deshabilitar registros, salir de regiones autorizadas).</div></div>
+    </div>
+
+    <p>Más prácticas: usar <strong>[[PAM|Privileged Access Management|Gestión de Accesos Privilegiados]]</strong> con grabación de sesiones para administradores; cuentas de <em>emergencia</em> («break-glass») con monitoreo especial; etiquetas coherentes para ABAC; registrar y alertar sobre cambios en IAM; evitar permisos comodín (<code>*</code>); y centralizar la identidad en un único IdP con acceso condicional.</p>
+
+    <div data-sim="checklist">
+      <script type="application/json">{"title":"Autoevaluación de higiene IAM","icon":"bi-person-check","items":[["La cuenta raíz tiene MFA con llave física y sin claves de acceso",3],["Todos los usuarios humanos usan SSO con MFA (preferible FIDO2)",3],["No existen claves de acceso de larga duración en repositorios ni scripts",3],["Los administradores usan acceso justo a tiempo, no permisos permanentes",2],["Existe revisión de accesos al menos trimestral",2],["Las canalizaciones de CI/CD usan federación OIDC y roles temporales",2],["Hay alertas sobre cambios de políticas IAM y uso de la cuenta raíz",2],["Se eliminan cuentas inactivas y huérfanas automáticamente",1],["Existen guardrails de organización (SCP / Policy) contra acciones peligrosas",2]]}</script>
+    </div>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-globe-europe-africa"></i> Marco normativo internacional</div>
+      <ul class="mb-0">
+        <li><strong>ISO/IEC 27001:2022 (Anexo A):</strong> controles 5.15 (control de acceso), 5.16 (gestión de identidades), 5.17 (información de autenticación), 5.18 (derechos de acceso), 8.2 (derechos de acceso privilegiados) y 8.5 (autenticación segura).</li>
+        <li><strong>NIST SP 800-53 Rev. 5:</strong> familias AC (<em>Access Control</em>) e IA (<em>Identification and Authentication</em>); <strong>NIST SP 800-63</strong> para identidad digital.</li>
+        <li><strong>PCI DSS v4.0:</strong> requisito 7 (restringir acceso por necesidad de saber) y 8 (identificar y autenticar; MFA para acceso al entorno de datos de tarjetas).</li>
+        <li><strong>SOC 2:</strong> criterios de acceso lógico (serie CC6). <strong>GDPR art. 32:</strong> seguridad del tratamiento, incluido el control de acceso.</li></ul></div>
+    <div class="callout cr"><div class="ttl"><i class="bi bi-flag-fill"></i> Costa Rica</div>
+      <ul class="mb-0">
+        <li><strong>Ley N.° 8968, art. 10 y su Reglamento:</strong> exigen medidas de seguridad que impidan el acceso no autorizado a datos personales; el control de acceso por roles y el registro de accesos son medidas esperadas.</li>
+        <li><strong>Ley N.° 8454</strong> (Certificados, firmas digitales y documentos electrónicos): marco de la <strong>firma digital</strong> costarricense, útil como factor de autenticación fuerte basado en certificado en trámites públicos y financieros.</li>
+        <li><strong>Acuerdo SUGEF 14-17:</strong> exige a las entidades supervisadas controles de acceso lógico, gestión de privilegios y de identidades dentro de su marco de gestión de TI.</li>
+        <li><strong>Ley N.° 9048:</strong> sanciona el acceso y uso indebido de sistemas y la suplantación de identidad; sus registros de autenticación sirven como evidencia.</li></ul></div>
+
+    <div class="quiz" data-quiz="c4"></div>
+  </section>
+  </div>
+</section>
+
+<div id="pager"></div>
+<footer class="bk">Seguridad en la Nube · Libro digital interactivo · Contenido educativo: valide normas, artículos legales y servicios de proveedores con las fuentes oficiales vigentes.</footer>
+</div></main>
+<template id="case-capone">
+      <p><strong>Qué ocurrió.</strong> En 2019, Capital One informó que una persona accedió sin autorización a información de aproximadamente 100 millones de personas en EE. UU. y 6 millones en Canadá (Capital One, 2019).</p>
+      <p><strong>Cómo.</strong> Un <em>firewall</em> de aplicaciones web mal configurado permitió una <strong>SSRF</strong> que consultó el servicio de metadatos y obtuvo credenciales temporales de un rol con permisos amplios sobre almacenamiento. Con ellas se listaron y copiaron buckets de S3.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Mínimo privilegio: el rol de un WAF no necesitaba leer cientos de buckets.</li><li>IMDSv2 y filtros de salida contra SSRF.</li><li>Alertas sobre uso anómalo de credenciales y sobre grandes lecturas de objetos.</li><li>Gestión de configuraciones y pruebas de seguridad continuas.</li></ul>
+      <p><strong>Responsabilidad:</strong> fue un fallo de configuración del <em>cliente</em>, no de la infraestructura de AWS; ilustra con claridad el modelo de responsabilidad compartida (Capítulo 3). La autoridad bancaria estadounidense (OCC) impuso posteriormente una sanción multimillonaria a la entidad.</p>
+    </template>
+<template id="case-codespaces">
+      <p><strong>Qué ocurrió.</strong> En junio de 2014, la empresa de alojamiento de repositorios <em>Code Spaces</em> sufrió un ataque contra su panel de control en AWS. El atacante exigió dinero y, al intentar la empresa recuperar el control, <strong>borró datos, respaldos y recursos</strong>.</p>
+      <p><strong>Resultado.</strong> La empresa cesó sus operaciones: ilustró que los respaldos almacenados en la <em>misma cuenta</em> y bajo las mismas credenciales no protegen ante un atacante con privilegios administrativos.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>MFA en todas las cuentas privilegiadas, y cuenta raíz sin uso cotidiano.</li><li>Respaldos en cuenta separada, con inmutabilidad (Object Lock) y credenciales distintas.</li><li>Separación de funciones y alertas ante eliminaciones masivas.</li></ul>
+    </template>
+<template id="case-uber">
+      <p><strong>Qué ocurrió.</strong> En 2016 atacantes accedieron a un repositorio privado de código donde se habían incluido <strong>credenciales de AWS</strong>, y con ellas a datos de usuarios y conductores almacenados en la nube. El caso se hizo público en 2017 y destacó por la gestión del incidente (pago a los atacantes y ocultamiento inicial).</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Nunca guardar secretos en el código: usar gestores de secretos y roles temporales.</li><li>Escaneo de secretos en repositorios y en el historial.</li><li>Notificación de incidentes conforme a la ley: ocultar una brecha agrava la responsabilidad.</li></ul>
+    </template>
+<template id="case-snowflake">
+      <p><strong>Qué ocurrió.</strong> En 2024, el grupo identificado por Mandiant como UNC5537 accedió a instancias de clientes de Snowflake usando <strong>credenciales previamente robadas mediante malware de tipo <em>infostealer</em></strong>. Las cuentas afectadas <strong>no tenían autenticación multifactor</strong> ni restricciones de red (Mandiant, 2024).</p>
+      <p><strong>Aprendizaje.</strong> La plataforma del proveedor no fue vulnerada: el fallo estuvo en la gestión de identidades del cliente. Es un ejemplo de <em>SaaS</em> donde la identidad es siempre responsabilidad del cliente.</p>
+      <ul><li>MFA obligatorio y políticas de red (listas de IP permitidas).</li><li>Rotación de credenciales expuestas y detección de inicios de sesión anómalos.</li><li>Protección de los equipos que acceden (anti-infostealer, [[EDR|Endpoint Detection and Response|Detección y Respuesta en Endpoints]]).</li></ul>
+    </template>
+<template id="case-storm">
+      <p><strong>Qué ocurrió.</strong> En 2023 un actor de amenazas, conocido como Storm-0558, falsificó tokens de autenticación usando una clave de firma robada del proveedor, y accedió a buzones de correo en Exchange Online de unas decenas de organizaciones, incluidas agencias gubernamentales. La detección vino de <strong>registros avanzados que los clientes habían habilitado</strong>.</p>
+      <p><strong>Importancia.</strong> El <em>Cyber Safety Review Board</em> de EE. UU. concluyó que el incidente era evitable y criticó la cultura de seguridad del proveedor (Cyber Safety Review Board, 2024). Demuestra que el <strong>proveedor también puede fallar</strong>, y que el cliente debe: (1) exigir transparencia, (2) habilitar registros detallados y (3) tener planes de contingencia.</p>
+    </template>
+<template id="case-log4shell">
+      <p><strong>Qué ocurrió.</strong> En diciembre de 2021 se divulgó <strong>CVE-2021-44228 (Log4Shell)</strong>, una vulnerabilidad de ejecución remota de código en la biblioteca Java Log4j, con puntuación CVSS máxima (10.0). Miles de aplicaciones desplegadas en VM y contenedores en la nube quedaron expuestas.</p>
+      <p><strong>¿De quién fue la responsabilidad?</strong> En IaaS y CaaS, <strong>el cliente</strong> era dueño de las aplicaciones y de las dependencias; los proveedores publicaron mitigaciones (reglas de WAF, parches en servicios gestionados), pero cada cliente debía inventariar y actualizar sus cargas. En servicios totalmente gestionados, el proveedor aplicó los parches.</p>
+      <ul><li>Mantener inventario de software y dependencias (SBOM).</li><li>Proceso de parcheo urgente con ventanas definidas.</li><li>Reglas de WAF y segmentación como control compensatorio.</li></ul>
+    </template>
+<template id="case-chaosdb">
+      <p><strong>Qué ocurrió.</strong> En agosto de 2021 investigadores de seguridad revelaron que una función de cuadernos Jupyter en Azure Cosmos DB podía permitir a un atacante obtener las claves primarias de bases de datos de <em>otros</em> clientes. Microsoft corrigió la vulnerabilidad y notificó a los clientes potencialmente afectados recomendándoles <strong>regenerar sus claves</strong>.</p>
+      <p><strong>Lección de responsabilidad compartida.</strong> La causa estaba <strong>del lado del proveedor</strong>, pero la mitigación final (rotar claves, revisar registros de acceso) estaba <strong>del lado del cliente</strong>. Por eso importan: claves rotables, registros activados, autenticación basada en identidad (en lugar de claves compartidas) y canales de notificación de seguridad del proveedor.</p>
+    </template>
+<template id="case-uber2022"><p><strong>Qué ocurrió.</strong> En septiembre de 2022 un atacante obtuvo las credenciales de un contratista de Uber (probablemente robadas con malware y vendidas) y, al toparse con MFA, <strong>envió repetidas notificaciones de aprobación</strong> hasta que el contratista aceptó una. Con acceso a la red interna encontró credenciales privilegiadas en scripts y accedió a varios sistemas (Uber, 2022).</p><p><strong>Lecciones:</strong></p><ul><li>MFA por notificación simple es débil: exigir coincidencia de número o FIDO2.</li><li>Nunca dejar secretos en scripts compartidos; usar gestor de secretos.</li><li>Segmentar y aplicar mínimo privilegio a contratistas.</li></ul></template>
+<template id="case-goldensaml"><p><strong>Qué ocurrió.</strong> En la campaña contra SolarWinds (2020), los atacantes, tras comprometer servidores de federación locales, obtuvieron material criptográfico para <strong>forjar aserciones SAML</strong> (técnica llamada «Golden SAML») y acceder a recursos en la nube como cualquier usuario, sin pasar por contraseña ni MFA (CISA, 2020).</p><p><strong>Lección:</strong> el IdP y sus claves de firma son activos de máxima criticidad («nivel 0»). Hay que aislarlos, monitorearlos, rotar claves de firma y vigilar la creación de federaciones o certificados nuevos.</p></template>
+<template id="case-sastoken"><p><strong>Qué ocurrió.</strong> En 2023 investigadores de Wiz descubrieron que un repositorio público de investigación de IA de Microsoft incluía un enlace <strong>SAS</strong> ([[SAS|Shared Access Signature|Firma de Acceso Compartido]]) de Azure Storage configurado con permisos excesivos (control total, no solo lectura), sin expiración razonable y sobre toda la cuenta de almacenamiento. Expuso decenas de terabytes de datos internos, incluidas copias de seguridad de equipos y secretos (Wiz, 2023). Microsoft revocó el enlace tras ser notificada.</p><p><strong>Lecciones:</strong></p><ul><li>Los tokens de acceso compartido deben tener el <strong>mínimo alcance, permisos y vida útil</strong>.</li><li>Preferir identidades y roles frente a tokens portables; usar políticas de acceso almacenadas para poder revocarlos.</li><li>Inventariar y monitorear los enlaces emitidos; escanear repositorios en busca de secretos.</li></ul></template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="toc.js"></script>
+<script src="glossary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

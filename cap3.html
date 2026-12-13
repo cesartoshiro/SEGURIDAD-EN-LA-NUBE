@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 3 · Responsabilidad compartida — Seguridad en la Nube</title>
+<meta name="description" content="Libro interactivo de Seguridad en la Nube (Cloud Security): fundamentos, modelos, responsabilidad compartida, IAM, cifrado, monitoreo y cumplimiento con enfoque AWS, Azure, GCP y Costa Rica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M20 42a9 9 0 0 1 1-18 12 12 0 0 1 23 3 7 7 0 0 1-1 15z' fill='%23041019'/%3E%3C/svg%3E">
+</head>
+<body data-page="cap3">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div id="readProgress"><i></i></div>
+
+<aside id="sidebar" aria-label="Índice del libro">
+  <a class="sb-brand" href="index.html" style="text-decoration:none">
+    <div class="logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>
+    <div><h1>SEGURIDAD EN LA NUBE</h1><small>cloud-security // libro interactivo</small></div>
+  </a>
+  <div class="sb-global"><div class="d-flex justify-content-between"><span>PROGRESO GLOBAL</span><b id="globalPct">0%</b></div><div class="bar"><i id="globalBar"></i></div></div>
+  <nav id="toc"></nav>
+  <div class="p-3 border-top" style="border-color:var(--line)!important;display:flex;gap:.5rem">
+    <a class="tb-btn" href="index.html" title="Inicio"><i class="bi bi-house-door"></i></a>
+    <button class="tb-btn flex-fill" id="btnGloss" data-bs-toggle="offcanvas" data-bs-target="#glossary"><i class="bi bi-book-half"></i> Glosario</button>
+    <button class="tb-btn" id="btnReset" title="Reiniciar progreso"><i class="bi bi-arrow-counterclockwise"></i></button>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button class="tb-btn d-lg-none" id="btnMenu" aria-label="Menú"><i class="bi bi-list"></i></button>
+  <div class="crumb" id="crumb"><b>Seguridad en la Nube</b> · Libro interactivo</div>
+  <button class="tb-btn d-none d-md-inline-block" onclick="window.print()" title="Imprimir / PDF"><i class="bi bi-printer"></i></button>
+  <button class="tb-btn" id="btnMute" title="Silenciar efectos de sonido"></button>
+</header>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="glossary">
+  <div class="offcanvas-header"><h5 class="offcanvas-title">Glosario de siglas (<span id="glossCount">0</span>)</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><input id="glossSearch" class="form-control mb-3" placeholder="Buscar sigla o término…"><div id="glossList"></div></div>
+</div>
+
+<div class="modal fade" id="caseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-exclamation-octagon-fill text-warning"></i> <span id="caseTitle">Caso real</span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="caseBody"></div>
+</div></div></div>
+
+<div id="toasts" style="position:fixed;right:1rem;bottom:1rem;z-index:2000;max-width:340px"></div>
+
+<main><div class="wrap" id="book">
+
+<!-- ===================== CAPÍTULO 3 ===================== -->
+<section class="chapter" id="cap3" data-n="3" data-title="Responsabilidad compartida">
+  <header class="chapter-hero">
+    <div class="hero-orb"><i class="bi bi-people"></i><span class="ring"></span><span class="ring r2"></span></div><div class="bgnum">3</div>
+    <div class="num">Capítulo 3</div>
+    <h2>Responsabilidad compartida</h2>
+    <ul class="objectives">
+      <li>Definir el modelo de responsabilidad compartida y distinguir «seguridad <em>de</em> la nube» de «seguridad <em>en</em> la nube».</li>
+      <li>Explicar el modelo de AWS (y compararlo con Azure y Google Cloud) incluyendo controles heredados, compartidos y específicos del cliente.</li>
+      <li>Determinar quién responde por cada capa según el modelo de servicio.</li>
+      <li>Analizar casos reales y traducir el modelo a contratos, matrices RACI y obligaciones legales.</li>
+    </ul>
+    <div class="audio-slot"></div>
+  </header>
+  <div class="chapter-body">
+
+  <!-- 3.1 -->
+  <section class="topic" id="c3-1" data-title="Definición de responsabilidad compartida">
+    <h3><i class="bi bi-bookmark-star ti"></i><span class="sec">3.1</span><span class="tt">Definición de responsabilidad compartida</span></h3>
+    <p>El <strong>modelo de responsabilidad compartida</strong> (<em>Shared Responsibility Model</em>) establece que la seguridad de un servicio cloud no pertenece íntegramente al proveedor ni al cliente: <em>se reparte</em> según el modelo de servicio y la capa de la pila. No es un concepto opcional ni una cláusula de marketing: es el principio central que todo auditor, regulador y atacante conoce.</p>
+    <div class="callout def"><div class="ttl"><i class="bi bi-bookmark-star"></i> Definición operativa</div>
+      <p>El proveedor es responsable de <strong>proteger la infraestructura</strong> que ejecuta los servicios. El cliente es responsable de <strong>cómo usa esos servicios</strong>: sus datos, sus identidades, sus configuraciones y las cargas que despliega.</p></div>
+
+    <h4>Una analogía: el edificio de apartamentos</h4>
+    <p>Imagine que alquila un apartamento. El propietario se encarga de la estructura, los cimientos, el ascensor, la vigilancia de la entrada y el cableado general. Usted decide si cierra con llave su puerta, a quién entrega copias, si deja una ventana abierta o si guarda objetos de valor a la vista. Si un ladrón entra por la puerta que usted dejó abierta, el propietario no es responsable; si el edificio se derrumba por un defecto estructural, usted tampoco. En la nube, el «edificio» es la infraestructura; su «apartamento», sus datos, accesos y configuraciones.</p>
+
+    <h4>Roles según la norma</h4>
+    <p>Los estándares ISO/IEC 17789 e ISO/IEC 17788 definen actores específicos. Los más relevantes son:</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Sigla</th><th>Rol</th><th>Descripción</th></tr></thead><tbody>
+      <tr><td>[[CSP|Cloud Service Provider|Proveedor de Servicios en la Nube]]</td><td>Proveedor</td><td>Pone los servicios a disposición (AWS, Azure, GCP).</td></tr>
+      <tr><td>[[CSC|Cloud Service Customer|Cliente de Servicios en la Nube]]</td><td>Cliente</td><td>Contrata y usa los servicios; puede ser una empresa o una institución pública.</td></tr>
+      <tr><td>[[CSN|Cloud Service Partner|Socio de Servicios en la Nube]]</td><td>Socio</td><td>Integradores, revendedores, proveedores gestionados (MSP), auditores.</td></tr>
+    </tbody></table></div>
+    <p>Por tanto, hay <strong>al menos dos partes</strong> (CSP y CSC) con obligaciones, y con frecuencia una tercera (un socio) con responsabilidades adicionales que deben constar por contrato.</p>
+
+    <h4>Responsabilidad vs. rendición de cuentas</h4>
+    <p>Un matiz decisivo: se puede <strong>delegar la ejecución</strong> de una tarea, pero <strong>no la rendición de cuentas</strong> (<em>accountability</em>) frente a clientes, reguladores y titulares de datos. Si una empresa costarricense almacena datos personales de sus clientes en la nube y se filtran por un bucket mal configurado, el responsable frente a la PRODHAB y a los afectados es la empresa, no el proveedor. Delegar la operación no equivale a delegar la obligación.</p>
+
+    <h4>Seguridad «de» la nube y seguridad «en» la nube</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-building-lock ic"></i><h6>Seguridad DE la nube</h6><p>Responsabilidad del proveedor.</p><div class="more">Instalaciones, hardware, red física, hipervisor y software de servicios gestionados; infraestructura global (regiones, zonas, puntos de borde). Se verifica con auditorías independientes.</div></div>
+      <div class="icard"><i class="bi bi-person-lock ic" style="color:var(--green)"></i><h6>Seguridad EN la nube</h6><p>Responsabilidad del cliente.</p><div class="more">Datos, identidades y accesos, configuración de servicios, SO invitado, aplicaciones, red virtual, cifrado y monitoreo. Depende del servicio contratado.</div></div>
+    </div>
+
+    <div class="callout warn"><div class="ttl"><i class="bi bi-exclamation-triangle"></i> Consecuencia práctica</div>
+      <p>Se suele citar que la gran mayoría de los incidentes de seguridad en la nube se originan en el lado del cliente (configuraciones, credenciales, permisos). Más allá de cualquier cifra, la lección es clara: <strong>el mayor riesgo es no saber qué le corresponde a usted</strong>.</p></div>
+
+    <h4>Tres visiones de proveedores</h4>
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#sr1" type="button">AWS</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#sr2" type="button">Azure</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#sr3" type="button">Google Cloud</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="sr1"><p><strong>AWS</strong> popularizó la fórmula «<em>Security OF the Cloud</em> / <em>Security IN the Cloud</em>». Detalle en la sección 3.2.</p></div>
+        <div class="tab-pane fade" id="sr2"><p><strong>Microsoft</strong> publica una matriz por tipo de servicio (<em>on-premises, IaaS, PaaS, SaaS</em>). Afirma que, <strong>sea cual sea el tipo de servicio</strong>, el cliente siempre conserva la responsabilidad sobre: <em>información y datos</em>, <em>dispositivos (móviles y PC)</em> y <em>cuentas e identidades</em>. Los controles de red, SO, aplicaciones e infraestructura de identidad y directorio son compartidos o varían según el modelo; host físico, red física y centro de datos son siempre del proveedor.</p></div>
+        <div class="tab-pane fade" id="sr3"><p><strong>Google Cloud</strong> va un paso más allá con el concepto de <strong><em>shared fate</em></strong> (destino compartido): además de delimitar responsabilidades, el proveedor ofrece <em>blueprints</em> seguros, configuraciones seguras por defecto, guías y herramientas para ayudar al cliente a tener éxito en su seguridad, con la idea de que el éxito del cliente es el éxito del proveedor.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3.2 -->
+  <section class="topic" id="c3-2" data-title="Modelo de responsabilidad compartida (caso AWS)">
+    <h3><i class="bi bi-amazon ti"></i><span class="sec">3.2</span><span class="tt">Modelo de responsabilidad compartida (caso AWS)</span></h3>
+    <p>El modelo de AWS divide la responsabilidad en dos grandes bloques (Amazon Web Services, s. f.-a):</p>
+    <figure class="fig">
+      <svg viewBox="0 0 860 420" role="img" aria-label="Modelo de responsabilidad compartida de AWS">
+        <g class="svg-t" text-anchor="middle">
+          <rect x="20" y="10" width="820" height="190" rx="16" fill="rgba(248,113,113,.07)" stroke="#f87171"/>
+          <text x="430" y="38" class="svg-h" fill="#f87171" font-size="16">RESPONSABILIDAD DEL CLIENTE · Seguridad EN la nube</text>
+          <rect x="40" y="55" width="780" height="34" rx="8" fill="#17213a"/><text x="430" y="77">Datos del cliente</text>
+          <rect x="40" y="95" width="780" height="34" rx="8" fill="#17213a"/><text x="430" y="117">Plataforma, aplicaciones y gestión de identidades y accesos (IAM)</text>
+          <rect x="40" y="135" width="780" height="34" rx="8" fill="#17213a"/><text x="430" y="157">Sistema operativo, configuración de red y de cortafuegos</text>
+          <rect x="40" y="172" width="250" height="22" rx="6" fill="#241f3a"/><text x="165" y="188" font-size="11">Cifrado del lado del cliente e integridad</text>
+          <rect x="305" y="172" width="250" height="22" rx="6" fill="#241f3a"/><text x="430" y="188" font-size="11">Cifrado del lado del servidor</text>
+          <rect x="570" y="172" width="250" height="22" rx="6" fill="#241f3a"/><text x="695" y="188" font-size="11">Protección del tráfico de red</text>
+          <rect x="20" y="215" width="820" height="195" rx="16" fill="rgba(59,130,246,.08)" stroke="#3b82f6"/>
+          <text x="430" y="243" class="svg-h" fill="#7fb0ff" font-size="16">RESPONSABILIDAD DE AWS · Seguridad DE la nube</text>
+          <rect x="40" y="260" width="250" height="60" rx="8" fill="#12294a"/><text x="165" y="285">Software</text><text x="165" y="304" font-size="11" fill="#8a9bbb">cómputo · almacenamiento · BD · red</text>
+          <rect x="305" y="260" width="250" height="60" rx="8" fill="#12294a"/><text x="430" y="285">Hardware</text><text x="430" y="304" font-size="11" fill="#8a9bbb">servidores · discos · equipos de red</text>
+          <rect x="570" y="260" width="250" height="60" rx="8" fill="#12294a"/><text x="695" y="285">Infraestructura global</text><text x="695" y="304" font-size="11" fill="#8a9bbb">regiones · zonas · puntos de borde</text>
+          <rect x="40" y="335" width="780" height="60" rx="8" fill="#0f1c35"/><text x="430" y="361">Seguridad física · energía · enfriamiento · cadena de suministro de hardware</text><text x="430" y="381" font-size="11" fill="#8a9bbb">Verificable mediante informes SOC, ISO 27001 y otras certificaciones</text>
+        </g></svg>
+      <figcaption>Fig. 3.1 — Modelo de responsabilidad compartida de AWS (adaptación didáctica del esquema oficial).</figcaption>
+    </figure>
+
+    <h4>Tres categorías de controles</h4>
+    <p>AWS clasifica los controles en tres tipos, una distinción que facilita las auditorías y la gestión de cumplimiento (y que se parece al concepto de «controles comunes, híbridos y específicos del sistema» de NIST SP 800-53):</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Tipo</th><th>Quién lo opera</th><th>Ejemplos</th></tr></thead><tbody>
+      <tr><td><strong>Heredados</strong> (<em>inherited</em>)</td><td>El cliente los hereda por completo del proveedor.</td><td>Controles físicos y ambientales del centro de datos.</td></tr>
+      <tr><td><strong>Compartidos</strong> (<em>shared</em>)</td><td>Se aplican en ambas capas, con tareas distintas.</td><td>Gestión de parches (AWS parchea la infraestructura; el cliente, SO invitado y aplicaciones), gestión de configuración, concienciación y capacitación.</td></tr>
+      <tr><td><strong>Específicos del cliente</strong></td><td>Totalmente del cliente, según su aplicación.</td><td>Residencia de datos, zonificación de servicios, clasificación de información.</td></tr>
+    </tbody></table></div>
+
+    <h4>La responsabilidad cambia según el tipo de servicio AWS</h4>
+    <p>AWS describe tres grupos de servicios con distinta distribución de tareas:</p>
+    <div class="accordion" id="acc32">
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#s1">Servicios de infraestructura (p. ej., EC2, EBS, VPC)</button></h2>
+        <div id="s1" class="accordion-collapse collapse show" data-bs-parent="#acc32"><div class="accordion-body">
+          <p>Equivalen a IaaS. AWS gestiona hardware, virtualización y red física. <strong>El cliente</strong> instala y parchea el sistema operativo, configura grupos de seguridad, instala y actualiza aplicaciones, gestiona cuentas, cifra datos y administra respaldos.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#s2">Servicios de contenedor (p. ej., RDS, EMR, Elastic Beanstalk)</button></h2>
+        <div id="s2" class="accordion-collapse collapse" data-bs-parent="#acc32"><div class="accordion-body">
+          <p>AWS gestiona también sistema operativo y plataforma de aplicaciones. <strong>El cliente</strong> administra datos, configuración de red y firewall (grupos de seguridad), identidades y accesos, y decide cifrado y respaldos. Ejemplo: en RDS, AWS aplica parches del motor, y el cliente define la ventana de mantenimiento, quién se conecta y cómo se cifra.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#s3">Servicios abstractos (p. ej., S3, DynamoDB, SQS, KMS)</button></h2>
+        <div id="s3" class="accordion-collapse collapse" data-bs-parent="#acc32"><div class="accordion-body">
+          <p>AWS opera la capa de infraestructura, el sistema operativo y las plataformas; el cliente accede a los <em>endpoints</em> del servicio. <strong>El cliente</strong> sigue siendo responsable de sus datos, de las políticas de IAM y de bucket, del cifrado y de la exposición pública. Los incidentes de «bucket público» ocurren precisamente aquí: <strong>un servicio totalmente gestionado sigue requiriendo configuración segura</strong>.</p></div></div></div>
+    </div>
+
+    <h4>Evidencia: ¿cómo verifica el cliente lo que hace el proveedor?</h4>
+    <p>La confianza en la parte del proveedor se basa en <strong>evidencia independiente</strong>: informes SOC 2 Tipo II, certificados ISO/IEC 27001, 27017 y 27018, informes de PCI DSS, etc. Los proveedores los ponen a disposición en portales: <em>AWS Artifact</em>, <em>Microsoft Service Trust Portal</em> y <em>Google Cloud Compliance Resource Center</em>. Estos informes contienen además los <strong>controles complementarios de la entidad usuaria</strong> ([[CUEC|Complementary User Entity Controls|Controles Complementarios de la Entidad Usuaria]]): lo que <em>usted</em> debe hacer para que el control del proveedor sea efectivo.</p>
+
+    <div class="callout tip"><div class="ttl"><i class="bi bi-lightbulb"></i> Ejemplo de lectura de un SOC 2</div>
+      <p>Si un informe afirma «los accesos al sistema son revisados trimestralmente», el CUEC correspondiente le exige a usted revisar los accesos de <em>sus</em> usuarios y roles. El control del proveedor protege sus sistemas internos, <strong>no su lista de administradores</strong>.</p></div>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-journal-check"></i> ISO/IEC 27017</div>
+      <p>La norma ISO/IEC 27017:2015 añade controles específicos para cloud. Entre ellos, el <em>CLD.6.3.1</em> exige definir y documentar los <strong>roles y responsabilidades compartidos</strong> entre proveedor y cliente; también aborda la segregación en entornos virtuales, el endurecimiento de VM, la seguridad operativa del administrador del proveedor y la devolución o retirada de activos del cliente al término del contrato.</p></div>
+  </section>
+
+  <!-- 3.3 -->
+  <section class="topic" id="c3-3" data-title="Responsabilidad según el modelo de servicio">
+    <h3><i class="bi bi-table ti"></i><span class="sec">3.3</span><span class="tt">Responsabilidad compartida según el modelo de servicio</span></h3>
+    <p>La regla general es sencilla: <strong>cuanto más gestionado sea el servicio, menos capas debe asegurar el cliente, pero nunca desaparecen sus responsabilidades sobre datos, identidades y configuración.</strong> Explore la matriz:</p>
+
+    <div data-sim="matrix"></div>
+
+    <h4>Qué debe hacer el cliente, servicio por servicio</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Servicio</th><th>Lo gestiona el proveedor</th><th>Lo debe gestionar el cliente</th></tr></thead><tbody>
+      <tr><td><strong>VM (EC2, Azure VM, Compute Engine)</strong></td><td>Hipervisor, hardware, red física.</td><td>Parches del SO, hardening, antimalware/EDR, firewall, claves SSH, aplicaciones, respaldos, cifrado de discos, IAM.</td></tr>
+      <tr><td><strong>Kubernetes gestionado (EKS, AKS, GKE)</strong></td><td>Plano de control; según opción, también nodos.</td><td>Imágenes, [[RBAC|Role-Based Access Control|Control de Acceso Basado en Roles]], políticas de red, secretos, parches de nodos (si no son administrados), cumplimiento de pods.</td></tr>
+      <tr><td><strong>Base de datos gestionada (RDS, Azure SQL, Cloud SQL)</strong></td><td>SO, motor, parches y réplica base.</td><td>Usuarios y roles de BD, redes permitidas, cifrado, ventana de mantenimiento, respaldos de larga retención, auditoría.</td></tr>
+      <tr><td><strong>Almacenamiento de objetos (S3, Blob, Cloud Storage)</strong></td><td>Durabilidad y disponibilidad de la infraestructura.</td><td>Políticas de acceso, bloqueo público, cifrado, versionado, retención, registros, clasificación.</td></tr>
+      <tr><td><strong>Funciones (Lambda, Functions)</strong></td><td>Runtime, SO, escalado, aislamiento.</td><td>Código, dependencias, permisos de la función, variables y secretos, validación de eventos.</td></tr>
+      <tr><td><strong>SaaS (Microsoft 365, Google Workspace)</strong></td><td>Aplicación, plataforma, infraestructura.</td><td>Usuarios, MFA, accesos condicionales, compartición externa, retención, dispositivos, DLP, revisión de apps conectadas.</td></tr>
+    </tbody></table></div>
+
+    <div class="callout fund"><div class="ttl"><i class="bi bi-lightbulb"></i> Fundamento previo necesario · Parches y vulnerabilidades</div>
+      <p>Un <strong>parche</strong> corrige una vulnerabilidad en software. Mientras no se aplica, el sistema es explotable con exploits públicos. En IaaS, <em>usted</em> debe parchear el sistema operativo; en PaaS y SaaS, el proveedor lo hace, pero conviene conocer sus ventanas y notificaciones. Los identificadores CVE y la puntuación CVSS (Cap. 1) priorizan qué parchear primero.</p></div>
+
+    <h4>Los «puntos ciegos» más comunes</h4>
+    <ul>
+      <li><strong>Suponer que los respaldos están incluidos.</strong> La durabilidad del almacenamiento no sustituye un respaldo contra borrado accidental, ransomware o cuenta comprometida.</li>
+      <li><strong>Suponer que «cifrado por defecto» implica control.</strong> Con claves del proveedor, quien accede con permisos válidos lee los datos; las claves administradas por el cliente ([[CMK|Customer Managed Key|Clave Administrada por el Cliente]]) añaden control adicional.</li>
+      <li><strong>Registros apagados.</strong> Algunos registros de datos están desactivados por defecto; sin ellos, no hay forense.</li>
+      <li><strong>Olvidar los límites de las certificaciones.</strong> Que AWS sea certificable en PCI DSS no hace «conforme» a su aplicación.</li>
+      <li><strong>Consolas y APIs sin MFA.</strong> La identidad es siempre del cliente.</li>
+    </ul>
+
+    <div data-sim="game"></div>
+  </section>
+
+  <!-- 3.4 -->
+  <section class="topic" id="c3-4" data-title="Casos y ejemplos de responsabilidad compartida">
+    <h3><i class="bi bi-exclamation-octagon ti"></i><span class="sec">3.4</span><span class="tt">Casos y ejemplos de la responsabilidad compartida</span></h3>
+    <p>La mejor forma de comprender el modelo es observar incidentes y preguntarse: <em>¿en qué lado de la línea estaba la falla?</em></p>
+
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Caso</th><th>Lado de la falla</th><th>Qué debía hacer el responsable</th></tr></thead><tbody>
+      <tr><td><strong>Capital One (2019)</strong></td><td>Cliente</td><td>Rol con mínimo privilegio; IMDSv2; configuración segura del WAF; alertas.</td></tr>
+      <tr><td><strong>Buckets públicos (múltiples empresas)</strong></td><td>Cliente</td><td>Block Public Access; revisión de políticas; CSPM.</td></tr>
+      <tr><td><strong>Clientes de Snowflake (2024)</strong></td><td>Cliente (identidad)</td><td>MFA obligatorio, restricción de red, rotación de credenciales.</td></tr>
+      <tr><td><strong>Log4Shell en VM (2021)</strong></td><td>Cliente (parches y software)</td><td>Inventario de dependencias; parche; WAF; mitigación.</td></tr>
+      <tr><td><strong>ChaosDB de Cosmos DB (2021)</strong></td><td>Proveedor (vulnerabilidad), con acción del cliente</td><td>Proveedor: corregir; cliente: rotar claves y revisar accesos.</td></tr>
+      <tr><td><strong>Storm-0558 (2023)</strong></td><td>Proveedor (gestión de claves de firma)</td><td>Proveedor: custodia de claves; cliente: registros avanzados, planes de contingencia.</td></tr>
+    </tbody></table></div>
+
+    <div class="cards">
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-bank"></i> Capital One</h6><p>Cliente: configuración + permisos.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="capone" data-title="Capital One · 2019">Ver caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-snow"></i> Snowflake</h6><p>Cliente: identidad sin MFA.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="snowflake" data-title="Clientes de Snowflake · 2024">Ver caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-bug"></i> Log4Shell</h6><p>Cliente: parches en IaaS.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="log4shell" data-title="Log4Shell · 2021">Ver caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-database-exclamation"></i> ChaosDB</h6><p>Proveedor + acción del cliente.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="chaosdb" data-title="ChaosDB · Azure Cosmos DB · 2021">Ver caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-key"></i> Storm-0558</h6><p>Proveedor: claves de firma.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="storm" data-title="Storm-0558 · 2023">Ver caso</button></div>
+    </div>
+
+    <h4>Línea de tiempo: del error al incidente</h4>
+    <div class="timeline">
+      <div class="tl-i"><b>Diseño</b> · No se documenta quién gestiona respaldos, parches y registros.</div>
+      <div class="tl-i"><b>Implementación</b> · Se despliega con valores por defecto, sin revisar configuraciones.</div>
+      <div class="tl-i"><b>Operación</b> · Nadie revisa permisos ni alertas; los CUEC no se cumplen.</div>
+      <div class="tl-i"><b>Incidente</b> · Un atacante aprovecha la brecha: «el proveedor debía protegerlo».</div>
+      <div class="tl-i"><b>Consecuencia</b> · Responsabilidad legal y reputacional recaen en el cliente.</div>
+    </div>
+
+    <h4>Traducir el modelo a la práctica: matriz RACI</h4>
+    <p>Una buena práctica es construir una matriz [[RACI|Responsible, Accountable, Consulted, Informed|Responsable, Quien Rinde Cuentas, Consultado, Informado]] que asigne cada control a un rol concreto. Ejemplo parcial (CISO: [[CISO|Chief Information Security Officer|Director de Seguridad de la Información]]):</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Control</th><th>Proveedor</th><th>Equipo de nube</th><th>Seguridad (CISO)</th><th>Propietario del dato</th></tr></thead><tbody>
+      <tr><td>Seguridad física del centro de datos</td><td>R/A</td><td>I</td><td>C (revisa SOC)</td><td>I</td></tr>
+      <tr><td>Parches del SO invitado</td><td>—</td><td>R</td><td>A</td><td>I</td></tr>
+      <tr><td>Políticas de IAM y MFA</td><td>—</td><td>R</td><td>A</td><td>C</td></tr>
+      <tr><td>Clasificación de datos</td><td>—</td><td>C</td><td>C</td><td>R/A</td></tr>
+      <tr><td>Registros y alertas</td><td>Proporciona la capacidad</td><td>R</td><td>A</td><td>I</td></tr>
+      <tr><td>Respuesta a incidentes</td><td>C</td><td>R</td><td>A</td><td>I</td></tr>
+    </tbody></table></div>
+    <p class="small text-secondary">R: ejecuta · A: rinde cuentas · C: consultado · I: informado.</p>
+
+    <h4>Buenas prácticas para gestionar la responsabilidad compartida</h4>
+    <div class="accordion" id="acc34">
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#bp1">1 · Documente la matriz de responsabilidades antes de migrar</button></h2><div id="bp1" class="accordion-collapse collapse show" data-bs-parent="#acc34"><div class="accordion-body">Para cada servicio, enumere quién ejecuta cada control y cómo se verifica. Incorpórela al contrato, al registro de riesgos y al plan de continuidad.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#bp2">2 · Lea y asigne los CUEC de los informes SOC 2</button></h2><div id="bp2" class="accordion-collapse collapse" data-bs-parent="#acc34"><div class="accordion-body">Convierta cada CUEC en una tarea con responsable en su sistema de gestión.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#bp3">3 · Automatice la verificación de su parte</button></h2><div id="bp3" class="accordion-collapse collapse" data-bs-parent="#acc34"><div class="accordion-body">Use CSPM, AWS Config, Azure Policy y Security Command Center para comprobar continuamente su lado de la línea (bloqueo público, cifrado, MFA, registros).</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#bp4">4 · Revise contratos y anexos de protección de datos</button></h2><div id="bp4" class="accordion-collapse collapse" data-bs-parent="#acc34"><div class="accordion-body">Verifique roles (responsable/encargado), subcontratistas, ubicación de datos, plazos de notificación de incidentes, derecho de auditoría y condiciones de salida.</div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#bp5">5 · Practique la respuesta conjunta</button></h2><div id="bp5" class="accordion-collapse collapse" data-bs-parent="#acc34"><div class="accordion-body">Conozca los canales de soporte, los contactos de seguridad del proveedor y los límites de las pruebas de penetración permitidas por su política de uso aceptable.</div></div></div>
+    </div>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-globe-europe-africa"></i> Marco normativo internacional</div>
+      <ul class="mb-0">
+        <li><strong>GDPR (art. 28):</strong> distingue el <em>responsable</em> (<em>controller</em>) del <em>encargado</em> (<em>processor</em>) y exige un contrato con medidas de seguridad, subencargados y asistencia en incidentes.</li>
+        <li><strong>PCI DSS v4.0:</strong> exige que cada entidad conozca qué requisitos cumple el proveedor de servicios y cuáles son propios, con una matriz de responsabilidades por escrito.</li>
+        <li><strong>ISO/IEC 27017 y 27018:</strong> definen controles de roles compartidos y de protección de datos personales en nubes públicas.</li>
+        <li><strong>NIST SP 800-53 Rev. 5:</strong> concepto de controles comunes y heredados.</li>
+        <li><strong>SOC 2:</strong> criterios de servicios de confianza (seguridad, disponibilidad, confidencialidad, integridad del procesamiento y privacidad) y CUEC.</li></ul></div>
+
+    <div class="callout cr"><div class="ttl"><i class="bi bi-flag-fill"></i> Costa Rica</div>
+      <ul class="mb-0">
+        <li><strong>Ley N.° 8968 y su Reglamento:</strong> quien decide sobre la finalidad y el tratamiento de una base de datos personales (<em>responsable</em>) debe adoptar medidas de seguridad (art. 10) y responder aun cuando contrate a terceros para el tratamiento; la <strong>transferencia</strong> a terceros requiere consentimiento y condiciones (art. 14). El reglamento contempla la figura del encargado o subcontratista; revise su articulado vigente. En la nube, el contrato con el proveedor debe reflejar estas obligaciones.</li>
+        <li><strong>Acuerdo SUGEF 14-17:</strong> las entidades financieras supervisadas deben gobernar y gestionar los riesgos de TI, incluidos los servicios de terceros. El uso de la nube no traslada su responsabilidad regulatoria: deben contar con evaluación de riesgos, contrato, monitoreo y estrategia de salida.</li>
+        <li><strong>Ley N.° 9048:</strong> la intrusión, el espionaje o el daño informático son delitos con independencia de quién aloje los datos; refuerza la importancia de registros y evidencia para denunciar y procesar.</li>
+        <li><strong>Directrices de gobernanza digital del MICITT:</strong> orientan a las instituciones públicas sobre contratación y uso de servicios en la nube, y sobre seguridad de la información; confirme la versión vigente.</li></ul></div>
+
+    <div class="takeaways"><div class="tk-title"><i class="bi bi-stars"></i> Ideas clave del capítulo</div><ul><li><i class="bi bi-check-circle-fill"></i><span>Proveedor: seguridad <b>DE</b> la nube. Cliente: seguridad <b>EN</b> la nube.</span></li><li><i class="bi bi-check-circle-fill"></i><span>Datos, identidades y configuración <b>siempre</b> son del cliente.</span></li><li><i class="bi bi-check-circle-fill"></i><span>Convierta el modelo en <b>contrato, matriz RACI y evidencia (CUEC)</b>.</span></li></ul></div>
+    <div class="quiz" data-quiz="c3"></div>
+  </section>
+  </div>
+</section>
+
+<div id="pager"></div>
+<footer class="bk">Seguridad en la Nube · Libro digital interactivo · Contenido educativo: valide normas, artículos legales y servicios de proveedores con las fuentes oficiales vigentes.</footer>
+</div></main>
+<template id="case-capone">
+      <p><strong>Qué ocurrió.</strong> En 2019, Capital One informó que una persona accedió sin autorización a información de aproximadamente 100 millones de personas en EE. UU. y 6 millones en Canadá (Capital One, 2019).</p>
+      <p><strong>Cómo.</strong> Un <em>firewall</em> de aplicaciones web mal configurado permitió una <strong>SSRF</strong> que consultó el servicio de metadatos y obtuvo credenciales temporales de un rol con permisos amplios sobre almacenamiento. Con ellas se listaron y copiaron buckets de S3.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Mínimo privilegio: el rol de un WAF no necesitaba leer cientos de buckets.</li><li>IMDSv2 y filtros de salida contra SSRF.</li><li>Alertas sobre uso anómalo de credenciales y sobre grandes lecturas de objetos.</li><li>Gestión de configuraciones y pruebas de seguridad continuas.</li></ul>
+      <p><strong>Responsabilidad:</strong> fue un fallo de configuración del <em>cliente</em>, no de la infraestructura de AWS; ilustra con claridad el modelo de responsabilidad compartida (Capítulo 3). La autoridad bancaria estadounidense (OCC) impuso posteriormente una sanción multimillonaria a la entidad.</p>
+    </template>
+<template id="case-codespaces">
+      <p><strong>Qué ocurrió.</strong> En junio de 2014, la empresa de alojamiento de repositorios <em>Code Spaces</em> sufrió un ataque contra su panel de control en AWS. El atacante exigió dinero y, al intentar la empresa recuperar el control, <strong>borró datos, respaldos y recursos</strong>.</p>
+      <p><strong>Resultado.</strong> La empresa cesó sus operaciones: ilustró que los respaldos almacenados en la <em>misma cuenta</em> y bajo las mismas credenciales no protegen ante un atacante con privilegios administrativos.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>MFA en todas las cuentas privilegiadas, y cuenta raíz sin uso cotidiano.</li><li>Respaldos en cuenta separada, con inmutabilidad (Object Lock) y credenciales distintas.</li><li>Separación de funciones y alertas ante eliminaciones masivas.</li></ul>
+    </template>
+<template id="case-uber">
+      <p><strong>Qué ocurrió.</strong> En 2016 atacantes accedieron a un repositorio privado de código donde se habían incluido <strong>credenciales de AWS</strong>, y con ellas a datos de usuarios y conductores almacenados en la nube. El caso se hizo público en 2017 y destacó por la gestión del incidente (pago a los atacantes y ocultamiento inicial).</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Nunca guardar secretos en el código: usar gestores de secretos y roles temporales.</li><li>Escaneo de secretos en repositorios y en el historial.</li><li>Notificación de incidentes conforme a la ley: ocultar una brecha agrava la responsabilidad.</li></ul>
+    </template>
+<template id="case-snowflake">
+      <p><strong>Qué ocurrió.</strong> En 2024, el grupo identificado por Mandiant como UNC5537 accedió a instancias de clientes de Snowflake usando <strong>credenciales previamente robadas mediante malware de tipo <em>infostealer</em></strong>. Las cuentas afectadas <strong>no tenían autenticación multifactor</strong> ni restricciones de red (Mandiant, 2024).</p>
+      <p><strong>Aprendizaje.</strong> La plataforma del proveedor no fue vulnerada: el fallo estuvo en la gestión de identidades del cliente. Es un ejemplo de <em>SaaS</em> donde la identidad es siempre responsabilidad del cliente.</p>
+      <ul><li>MFA obligatorio y políticas de red (listas de IP permitidas).</li><li>Rotación de credenciales expuestas y detección de inicios de sesión anómalos.</li><li>Protección de los equipos que acceden (anti-infostealer, [[EDR|Endpoint Detection and Response|Detección y Respuesta en Endpoints]]).</li></ul>
+    </template>
+<template id="case-storm">
+      <p><strong>Qué ocurrió.</strong> En 2023 un actor de amenazas, conocido como Storm-0558, falsificó tokens de autenticación usando una clave de firma robada del proveedor, y accedió a buzones de correo en Exchange Online de unas decenas de organizaciones, incluidas agencias gubernamentales. La detección vino de <strong>registros avanzados que los clientes habían habilitado</strong>.</p>
+      <p><strong>Importancia.</strong> El <em>Cyber Safety Review Board</em> de EE. UU. concluyó que el incidente era evitable y criticó la cultura de seguridad del proveedor (Cyber Safety Review Board, 2024). Demuestra que el <strong>proveedor también puede fallar</strong>, y que el cliente debe: (1) exigir transparencia, (2) habilitar registros detallados y (3) tener planes de contingencia.</p>
+    </template>
+<template id="case-log4shell">
+      <p><strong>Qué ocurrió.</strong> En diciembre de 2021 se divulgó <strong>CVE-2021-44228 (Log4Shell)</strong>, una vulnerabilidad de ejecución remota de código en la biblioteca Java Log4j, con puntuación CVSS máxima (10.0). Miles de aplicaciones desplegadas en VM y contenedores en la nube quedaron expuestas.</p>
+      <p><strong>¿De quién fue la responsabilidad?</strong> En IaaS y CaaS, <strong>el cliente</strong> era dueño de las aplicaciones y de las dependencias; los proveedores publicaron mitigaciones (reglas de WAF, parches en servicios gestionados), pero cada cliente debía inventariar y actualizar sus cargas. En servicios totalmente gestionados, el proveedor aplicó los parches.</p>
+      <ul><li>Mantener inventario de software y dependencias (SBOM).</li><li>Proceso de parcheo urgente con ventanas definidas.</li><li>Reglas de WAF y segmentación como control compensatorio.</li></ul>
+    </template>
+<template id="case-chaosdb">
+      <p><strong>Qué ocurrió.</strong> En agosto de 2021 investigadores de seguridad revelaron que una función de cuadernos Jupyter en Azure Cosmos DB podía permitir a un atacante obtener las claves primarias de bases de datos de <em>otros</em> clientes. Microsoft corrigió la vulnerabilidad y notificó a los clientes potencialmente afectados recomendándoles <strong>regenerar sus claves</strong>.</p>
+      <p><strong>Lección de responsabilidad compartida.</strong> La causa estaba <strong>del lado del proveedor</strong>, pero la mitigación final (rotar claves, revisar registros de acceso) estaba <strong>del lado del cliente</strong>. Por eso importan: claves rotables, registros activados, autenticación basada en identidad (en lugar de claves compartidas) y canales de notificación de seguridad del proveedor.</p>
+    </template>
+<template id="case-uber2022"><p><strong>Qué ocurrió.</strong> En septiembre de 2022 un atacante obtuvo las credenciales de un contratista de Uber (probablemente robadas con malware y vendidas) y, al toparse con MFA, <strong>envió repetidas notificaciones de aprobación</strong> hasta que el contratista aceptó una. Con acceso a la red interna encontró credenciales privilegiadas en scripts y accedió a varios sistemas (Uber, 2022).</p><p><strong>Lecciones:</strong></p><ul><li>MFA por notificación simple es débil: exigir coincidencia de número o FIDO2.</li><li>Nunca dejar secretos en scripts compartidos; usar gestor de secretos.</li><li>Segmentar y aplicar mínimo privilegio a contratistas.</li></ul></template>
+<template id="case-goldensaml"><p><strong>Qué ocurrió.</strong> En la campaña contra SolarWinds (2020), los atacantes, tras comprometer servidores de federación locales, obtuvieron material criptográfico para <strong>forjar aserciones SAML</strong> (técnica llamada «Golden SAML») y acceder a recursos en la nube como cualquier usuario, sin pasar por contraseña ni MFA (CISA, 2020).</p><p><strong>Lección:</strong> el IdP y sus claves de firma son activos de máxima criticidad («nivel 0»). Hay que aislarlos, monitorearlos, rotar claves de firma y vigilar la creación de federaciones o certificados nuevos.</p></template>
+<template id="case-sastoken"><p><strong>Qué ocurrió.</strong> En 2023 investigadores de Wiz descubrieron que un repositorio público de investigación de IA de Microsoft incluía un enlace <strong>SAS</strong> ([[SAS|Shared Access Signature|Firma de Acceso Compartido]]) de Azure Storage configurado con permisos excesivos (control total, no solo lectura), sin expiración razonable y sobre toda la cuenta de almacenamiento. Expuso decenas de terabytes de datos internos, incluidas copias de seguridad de equipos y secretos (Wiz, 2023). Microsoft revocó el enlace tras ser notificada.</p><p><strong>Lecciones:</strong></p><ul><li>Los tokens de acceso compartido deben tener el <strong>mínimo alcance, permisos y vida útil</strong>.</li><li>Preferir identidades y roles frente a tokens portables; usar políticas de acceso almacenadas para poder revocarlos.</li><li>Inventariar y monitorear los enlaces emitidos; escanear repositorios en busca de secretos.</li></ul></template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="toc.js"></script>
+<script src="glossary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

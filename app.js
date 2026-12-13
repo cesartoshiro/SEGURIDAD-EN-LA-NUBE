@@ -56,7 +56,7 @@ const Snd = {
    2. Siglas: [[SIGLA|English|Español]] → formato obligatorio
       SIGLA – Nombre completo en inglés – Traducción al español
    --------------------------------------------------------- */
-const GLOSS = {};
+const GLOSS = Object.assign({}, window.GLOSSARY_ALL || {});
 function expandAcronyms() {
   const book = $('#book'); if (!book) return;
   const un = s => s.replace(/&amp;/g, '&').trim();
@@ -98,40 +98,42 @@ function buildGlossary() {
 }
 
 /* ---------------------------------------------------------
-   3. TOC, progreso de lectura y scroll-spy
+   3. Índice (manifest window.BOOK), progreso global, paginación
    --------------------------------------------------------- */
+const BOOK = window.BOOK || [];
+const PAGE = document.body.dataset.page || 'index';
 const chapters = () => $$('.chapter');
 let readSet = store.get('read', {}), doneCh = store.get('done', {});
+const chPct = c => c.topics.length ? Math.round(c.topics.filter(t => readSet[t.id]).length / c.topics.length * 100) : (readSet[c.id] ? 100 : 0);
 function buildTOC() {
-  const toc = $('#toc');
-  toc.innerHTML = chapters().map(ch => {
-    const locked = ch.classList.contains('locked');
-    const n = ch.dataset.n, title = ch.dataset.title;
-    const subs = $$('.topic', ch).map(t => `<a href="#${t.id}" data-t="${t.id}">${esc(t.dataset.title || $('h3', t).textContent.replace(/^\s*[\d.]+\s*/, ''))}</a>`).join('');
-    return `<div class="toc-ch ${locked ? 'locked' : ''}" data-ch="${ch.id}"><a href="#${ch.id}"><span class="n">${n}</span><span>${esc(title)}</span><span class="pct">${locked ? '🔒' : ($$('.topic', ch).length ? '0%' : '')}</span></a><div class="toc-sub">${subs}</div></div>`;
+  const toc = $('#toc'); if (!toc) return;
+  toc.innerHTML = BOOK.map(c => {
+    const subs = c.topics.map(t => `<a href="${c.file}#${t.id}" data-t="${t.id}">${esc(t.title)}</a>`).join('');
+    return `<div class="toc-ch ${c.id === PAGE ? 'active' : ''}" data-ch="${c.id}"><a href="${c.file}"><span class="n"><i class="bi ${c.icon}"></i></span><span>${c.n !== 'R' ? c.n + '. ' : ''}${esc(c.title)}</span><span class="pct">0%</span></a><div class="toc-sub">${subs}</div></div>`;
   }).join('');
-  toc.addEventListener('click', e => { if (e.target.closest('a')) { $('#sidebar').classList.remove('open'); Snd.play('click'); } });
+  toc.addEventListener('click', e => { if (e.target.closest('a')) Snd.play('click'); });
+  const a = $('.toc-ch.active', toc); if (a) setTimeout(() => a.scrollIntoView({ block: 'nearest' }), 50);
 }
 function paintProgress() {
   let tot = 0, rd = 0;
-  chapters().forEach(ch => {
-    if (ch.classList.contains('locked')) return;
-    const ts = $$('.topic', ch), r = ts.filter(t => readSet[t.id]).length;
-    tot += ts.length; rd += r;
-    const el = $(`.toc-ch[data-ch="${ch.id}"]`); if (!el) return;
-    const pct = ts.length ? Math.round(r / ts.length * 100) : 0;
+  BOOK.forEach(c => {
+    const el = $(`.toc-ch[data-ch="${c.id}"]`);
+    const pct = chPct(c);
+    if (c.topics.length) { tot += c.topics.length; rd += c.topics.filter(t => readSet[t.id]).length; }
+    if (!el) return;
     $('.pct', el).textContent = pct + '%';
     el.classList.toggle('done', pct === 100);
     $$('.toc-sub a', el).forEach(a => a.classList.toggle('read', !!readSet[a.dataset.t]));
-    if (pct === 100 && !doneCh[ch.id]) {
-      doneCh[ch.id] = 1; store.set('done', doneCh); Snd.play('done'); toast(`<i class="bi bi-trophy-fill text-warning"></i> Capítulo completado: <b>${esc(ch.dataset.title)}</b>`);
+    if (pct === 100 && c.topics.length && !doneCh[c.id] && c.id === PAGE) {
+      doneCh[c.id] = 1; store.set('done', doneCh); Snd.play('done'); toast(`<i class="bi bi-trophy-fill text-warning"></i> Capítulo completado: <b>${esc(c.title)}</b>`);
     }
   });
   const p = tot ? Math.round(rd / tot * 100) : 0;
-  $('#globalPct').textContent = p + '%'; $('#globalBar').style.width = p + '%';
+  const g = $('#globalPct'); if (g) g.textContent = p + '%';
+  const b = $('#globalBar'); if (b) b.style.width = p + '%';
 }
 function toast(html) {
-  const box = $('#toasts'); const t = document.createElement('div');
+  const box = $('#toasts'); if (!box) return; const t = document.createElement('div');
   t.className = 'toast show align-items-center mb-2'; t.innerHTML = `<div class="d-flex"><div class="toast-body">${html}</div></div>`;
   box.append(t); setTimeout(() => t.remove(), 4500);
 }
@@ -140,23 +142,89 @@ function onScroll() {
   if (ticking) return; ticking = true;
   requestAnimationFrame(() => {
     ticking = false;
-    const h = document.documentElement, max = h.scrollHeight - innerHeight;
-    $('#readProgress i').style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
-    let actCh = null, actT = null;
-    chapters().forEach(ch => { const r = ch.getBoundingClientRect(); if (r.top <= 140 && r.bottom > 140) actCh = ch; });
-    $$('.toc-ch').forEach(e => e.classList.toggle('active', !!actCh && e.dataset.ch === actCh.id));
-    let changed = false;
+    const h = document.documentElement, max = h.scrollHeight - innerHeight, pr = $('#readProgress i');
+    if (pr) pr.style.width = (max > 0 ? scrollY / max * 100 : 0) + '%';
+    const actCh = $('.chapter'); let actT = null, changed = false;
     if (actCh) {
       $$('.topic', actCh).forEach(t => {
         const r = t.getBoundingClientRect();
         if (r.top <= 160 && r.bottom > 160) actT = t;
-        if (r.bottom < innerHeight * .92 && r.top < innerHeight && !readSet[t.id] && !actCh.classList.contains('locked')) { readSet[t.id] = 1; changed = true; }
+        if (r.bottom < innerHeight * .92 && r.top < innerHeight && !readSet[t.id]) { readSet[t.id] = 1; changed = true; }
       });
+      if (!$$('.topic', actCh).length && max > 0 && scrollY / max > .6 && !readSet[actCh.id]) { readSet[actCh.id] = 1; changed = true; }
       $$('.toc-sub a').forEach(a => a.classList.toggle('cur', !!actT && a.dataset.t === actT.id));
     }
     if (changed) { store.set('read', readSet); paintProgress(); }
-    $('#crumb').innerHTML = actCh ? `<b>Cap. ${actCh.dataset.n}</b> · ${esc(actCh.dataset.title)}${actT ? ' › ' + esc(actT.dataset.title || '') : ''}` : '<b>Seguridad en la Nube</b> · Libro interactivo';
+    const cr = $('#crumb');
+    if (cr) cr.innerHTML = actCh ? `<b>${actCh.dataset.n === 'R' ? 'Referencias' : 'Cap. ' + actCh.dataset.n}</b> · ${esc(actCh.dataset.title)}${actT ? ' › ' + esc(actT.dataset.title || '') : ''}` : '<b>Seguridad en la Nube</b> · Libro interactivo';
   });
+}
+function buildPager() {
+  const box = $('#pager'); if (!box) return;
+  const i = BOOK.findIndex(c => c.id === PAGE); if (i < 0) return;
+  const p = BOOK[i - 1], n = BOOK[i + 1];
+  const card = (c, dir) => c ? `<a class="pg ${dir}" href="${c.file}"><i class="bi ${c.icon}"></i><span><small>${dir === 'prev' ? '← Anterior' : 'Siguiente →'}</small><b>${c.n !== 'R' ? c.n + '. ' : ''}${esc(c.title)}</b></span></a>` : `<a class="pg ${dir}" href="index.html"><i class="bi bi-house-door"></i><span><small>Inicio</small><b>Volver al índice</b></span></a>`;
+  box.innerHTML = card(p, 'prev') + card(n, 'next');
+}
+function buildIndex() {
+  const grid = $('#chapterGrid'); if (!grid) return;
+  grid.innerHTML = BOOK.map((c, k) => `<a class="chapter-card" href="${c.file}" style="--d:${k * 60}ms"><div class="cc-ic"><i class="bi ${c.icon}"></i></div><div class="cc-n">${c.n === 'R' ? 'APA 7' : 'Capítulo ' + c.n}</div><h3>${esc(c.title)}</h3><div class="cc-tag">${esc(c.tag)} · ${c.topics.length ? c.topics.length + ' temas' : 'fuentes'}</div><div class="cc-bar"><i data-id="${c.id}"></i></div></a>`).join('');
+  BOOK.forEach(c => { const b = $(`.cc-bar i[data-id="${c.id}"]`); if (b) b.style.width = chPct(c) + '%'; });
+  const last = store.get('last', null), bc = $('#btnContinue');
+  if (last && bc && BOOK.some(c => c.file === last.file)) { bc.href = last.file + (last.hash || ''); bc.classList.remove('d-none'); $('#btnStart').classList.remove('btn-neon'); $('#btnStart').classList.add('btn-ghost'); }
+  $$('[data-count]').forEach(el => {
+    const to = +el.dataset.count, suf = el.dataset.suf || '', t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 1400); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + (k === 1 ? suf : ''); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  const term = $('#heroTerm');
+  if (term) {
+    const L = ['$ aws sts get-caller-identity', '{ "Account": "123456789012", "Arn": "arn:aws:iam::…:role/auditor" }', '$ aws s3api get-public-access-block --bucket datos-clientes', '{ "BlockPublicAcls": true, "RestrictPublicBuckets": true }  ✔', '$ checkov -d infra/ --framework terraform', 'Passed checks: 42, Failed checks: 0  ✔', '# responsabilidad compartida: sus datos, su responsabilidad'];
+    let li = 0, ci = 0, out = '';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { term.textContent = L.join('\n'); } else {
+      const tick = () => {
+        if (li >= L.length) { setTimeout(() => { li = 0; ci = 0; out = ''; tick(); }, 4000); return; }
+        const s = L[li]; ci += s.startsWith('$') ? 1 : 6;
+        if (ci >= s.length) { out += s + '\n'; li++; ci = 0; term.textContent = out; return setTimeout(tick, 380); }
+        term.textContent = out + s.slice(0, ci) + '▌'; setTimeout(tick, 28);
+      }; tick();
+    }
+  }
+  $$('.chapter-card').forEach(c => c.addEventListener('mousemove', e => {
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    c.style.transform = `perspective(700px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateY(-4px)`;
+  }));
+  $$('.chapter-card').forEach(c => c.addEventListener('mouseleave', () => c.style.transform = ''));
+}
+
+/* Efectos visuales: aparición al desplazarse + red de nodos de fondo */
+function initFX() {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add('js');
+  const targets = $$('.topic>h3,.topic h4,.icard,figure.fig,.callout,.sim,.tbl-wrap,.timeline,.takeaways,.quiz,.accordion,.chapter-card,.stat');
+  if (reduce || !('IntersectionObserver' in window)) { targets.forEach(t => t.classList.add('in')); }
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px', threshold: .02 });
+    targets.forEach(t => { t.classList.add('reveal'); io.observe(t); });
+    setTimeout(() => targets.forEach(t => t.classList.add('in')), 6000);
+  }
+  const cv = $('#bgfx'); if (!cv || reduce) return;
+  const cx = cv.getContext('2d'); let W, H, pts = [];
+  const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; const n = Math.min(60, Math.round(W * H / 26000)); pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25 })); };
+  size(); addEventListener('resize', size);
+  const frame = () => {
+    if (!document.hidden) {
+      cx.clearRect(0, 0, W, H);
+      pts.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; });
+      for (let i = 0; i < pts.length; i++) {
+        cx.fillStyle = 'rgba(34,211,238,.55)'; cx.fillRect(pts[i].x, pts[i].y, 2, 2);
+        for (let j = i + 1; j < pts.length; j++) { const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, d = dx * dx + dy * dy; if (d < 18000) { cx.strokeStyle = `rgba(59,130,246,${.16 * (1 - d / 18000)})`; cx.beginPath(); cx.moveTo(pts[i].x, pts[i].y); cx.lineTo(pts[j].x, pts[j].y); cx.stroke(); } }
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  frame();
 }
 
 /* ---------------------------------------------------------
@@ -522,6 +590,232 @@ SIMS.radar = el => {
   makeChart('rd_chart', { type: 'radar', data: { labels: L, datasets: [ds('IaaS', [5, 5, 4, 4, 4, 5], '#f87171'), ds('PaaS', [3, 1, 4, 4, 4, 4], '#fbbf24'), ds('SaaS', [1, 1, 1, 4, 4, 3], '#22d3ee')] }, options: { scales: { r: { min: 0, max: 5, ticks: { stepSize: 1, backdropColor: 'transparent' }, grid: { color: '#1e2d4a' }, angleLines: { color: '#1e2d4a' }, pointLabels: { color: '#c3cfe6' } } } } });
 };
 
+
+/* ===== Simulaciones de los capítulos 4–7 ===== */
+const meterColor = v => v >= 70 ? '#f87171' : v >= 40 ? '#fbbf24' : '#34d399';
+const sel = (k, label, opts) => `<div class="col-md-4 col-sm-6"><label class="small text-secondary">${label}</label><select class="form-select form-select-sm" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>`;
+
+/* Cap. 4 — Acceso condicional / autenticación adaptativa */
+SIMS.login = el => {
+  const F = { pwd: ['Solo contraseña', 40], sms: ['Contraseña + SMS', 25], totp: ['Contraseña + TOTP (app)', 12], push: ['Contraseña + notificación push', 10], fido: ['Llave FIDO2 / passkey', 2] };
+  el.innerHTML = `<h5>Laboratorio: acceso condicional (autenticación basada en riesgo)</h5><div class="row g-3">
+   ${sel('f', 'Factor usado', Object.entries(F).map(([k, v]) => [k, v[0]]))}
+   ${sel('d', 'Dispositivo', [['m', 'Gestionado y conforme'], ['u', 'Personal / no gestionado']])}
+   ${sel('l', 'Ubicación', [['h', 'Habitual'], ['n', 'País nuevo'], ['a', 'Anonimizador / Tor']])}
+   ${sel('t', 'Hora', [['w', 'Horario laboral'], ['n', 'Madrugada']])}
+   ${sel('r', 'Rol que intenta ingresar', [['u', 'Usuario estándar'], ['a', 'Administrador']])}</div>
+   <div class="mt-3"><div class="d-flex justify-content-between small"><span>Puntuación de riesgo</span><b id="lg_v">0</b></div><div class="meter"><i id="lg_m"></i></div></div><div id="lg_out" class="mt-3"></div>`;
+  const run = () => {
+    const v = Object.fromEntries($$('select', el).map(s => [s.dataset.k, s.value]));
+    let s = F[v.f][1] + (v.d === 'u' ? 20 : 0) + ({ h: 0, n: 25, a: 40 })[v.l] + (v.t === 'n' ? 10 : 0) + (v.r === 'a' ? 15 : 0);
+    s = Math.min(100, s); const phish = ['pwd', 'sms', 'totp', 'push'].includes(v.f);
+    let d, c, why = [];
+    if (s < 25) { d = 'PERMITIR'; c = 'tip'; why.push('Riesgo bajo: acceso sin fricción adicional.'); }
+    else if (s < 55) { d = 'EXIGIR MFA RESISTENTE AL PHISHING'; c = 'warn'; why.push('Riesgo medio: solicite un factor más fuerte (FIDO2) o dispositivo conforme.'); }
+    else { d = 'BLOQUEAR Y ALERTAR'; c = 'danger'; why.push('Riesgo alto: combine señales anómalas con factor débil; notifique al SOC.'); }
+    if (v.f === 'push') why.push('Las notificaciones push sufren «fatiga MFA» (caso Uber 2022): use coincidencia de número.');
+    if (v.f === 'sms') why.push('SMS es vulnerable a SIM swapping e interceptación (NIST lo restringe).');
+    if (v.f === 'fido') why.push('FIDO2 está ligado al origen: el phishing no puede reenviar la credencial.');
+    if (v.r === 'a' && phish) why.push('Administradores: exija factor resistente al phishing siempre.');
+    if (v.d === 'u') why.push('Dispositivo no gestionado: limite a sesión web sin descarga, o bloquee.');
+    $('#lg_v', el).textContent = s; const m = $('#lg_m', el); m.style.width = s + '%'; m.style.background = meterColor(s);
+    $('#lg_out', el).innerHTML = `<div class="callout ${c} m-0"><div class="ttl">Decisión: ${d}</div><ul class="small mb-0">${why.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+  };
+  el.addEventListener('change', () => { Snd.play('toggle'); run(); }); run();
+};
+
+/* Cap. 4 — Evaluación de políticas IAM */
+SIMS.iameval = el => {
+  const T = [['id', 'La política de identidad permite la acción', 1], ['rs', 'La política del recurso permite la acción', 0], ['dn', 'Existe un Deny explícito aplicable', 0], ['scp', 'La SCP / política de la organización permite la acción', 1], ['pb', 'Hay un límite de permisos (permission boundary)', 0], ['pa', '… y el límite permite la acción', 1], ['xa', 'Acceso entre cuentas (el recurso está en otra cuenta)', 0], ['mr', 'La política exige MFA', 0], ['mu', '… y la sesión usó MFA', 0]];
+  el.innerHTML = `<h5>Evaluador del flujo de decisión de IAM</h5><div class="row g-2">${T.map(([k, l, v]) => `<div class="col-md-6"><label class="switch-row"><span>${l}</span><input type="checkbox" class="form-check-input" data-k="${k}" ${v ? 'checked' : ''}></label></div>`).join('')}</div><ol id="ie_out" class="mt-3 ps-3 small"></ol><div id="ie_res"></div>`;
+  const run = () => {
+    const v = Object.fromEntries($$('input', el).map(i => [i.dataset.k, i.checked])), S = [];
+    let res = null;
+    const step = (ok, txt) => { S.push(`<li class="${ok === false ? 'text-danger' : ok === true ? 'text-success' : ''}">${ok === false ? '✘' : ok === true ? '✔' : '•'} ${txt}</li>`); };
+    if (v.dn) { step(false, '<b>Deny explícito</b> encontrado: gana siempre sobre cualquier Allow.'); res = 'DENEGADO (Deny explícito)'; }
+    else step(true, 'Sin Deny explícito.');
+    if (!res) { if (!v.scp) { step(false, 'La SCP no permite la acción: es un techo de permisos para la cuenta.'); res = 'DENEGADO (SCP)'; } else step(true, 'La SCP permite (techo de la organización).'); }
+    if (!res) { if (v.pb && !v.pa) { step(false, 'El límite de permisos no incluye la acción.'); res = 'DENEGADO (límite de permisos)'; } else step(true, v.pb ? 'El límite de permisos permite.' : 'Sin límite de permisos.'); }
+    if (!res) { if (v.mr && !v.mu) { step(false, 'La condición <code>aws:MultiFactorAuthPresent</code> falla: sesión sin MFA.'); res = 'DENEGADO (condición MFA)'; } else step(true, v.mr ? 'Condición MFA satisfecha.' : 'Sin condición de MFA.'); }
+    if (!res) {
+      if (v.xa) { if (v.id && v.rs) { res = 'PERMITIDO'; step(true, 'Entre cuentas se requieren <b>ambos</b> permisos: identidad Y recurso.'); } else { res = 'DENEGADO (implícito)'; step(false, 'Entre cuentas se requieren ambos Allow (identidad Y recurso); falta uno.'); } }
+      else if (v.id || v.rs) { res = 'PERMITIDO'; step(true, 'Misma cuenta: basta un Allow (identidad O recurso).'); }
+      else { res = 'DENEGADO (implícito)'; step(false, 'Sin ningún Allow: <b>denegación implícita</b> por defecto.'); }
+    }
+    $('#ie_out', el).innerHTML = S.join('');
+    const ok = res.startsWith('PERMITIDO');
+    $('#ie_res', el).innerHTML = `<div class="callout ${ok ? 'tip' : 'danger'} m-0"><div class="ttl">Resultado: ${res}</div><p class="small mb-0">Orden lógico: Deny explícito → SCP → límite de permisos → condiciones → Allow.</p></div>`;
+  };
+  el.addEventListener('change', () => { Snd.play('toggle'); run(); }); run();
+};
+
+/* Generic: lista de verificación ponderada con JSON incrustado */
+SIMS.checklist = el => {
+  const sc = el.querySelector('script[type="application/json"]'); let cfg;
+  try { cfg = JSON.parse(sc.textContent); } catch { return; }
+  const id = 'ck' + Math.random().toString(36).slice(2, 7), tot = cfg.items.reduce((a, i) => a + i[1], 0);
+  el.innerHTML = `<h5><i class="bi ${cfg.icon || 'bi-check2-square'}"></i> ${esc(cfg.title)}</h5>${cfg.items.map((it, k) => `<label class="switch-row"><span>${esc(it[0])}</span><input type="checkbox" class="form-check-input" data-w="${it[1]}"></label>`).join('')}<div class="d-flex justify-content-between small mt-3"><span>Madurez</span><b id="${id}_v">0%</b></div><div class="meter"><i id="${id}_m"></i></div><p class="small mt-2 mb-0" id="${id}_t"></p>`;
+  el.addEventListener('change', () => {
+    const s = $$('input:checked', el).reduce((a, i) => a + +i.dataset.w, 0), p = Math.round(s / tot * 100);
+    $('#' + id + '_v', el).textContent = p + '%'; const m = $('#' + id + '_m', el); m.style.width = p + '%'; m.style.background = p >= 80 ? '#34d399' : p >= 50 ? '#fbbf24' : '#f87171';
+    $('#' + id + '_t', el).textContent = p >= 90 ? '¡Excelente! Siga con revisiones periódicas y automatización.' : p >= 80 ? 'Sólido: cierre las brechas restantes y mida con indicadores.' : p >= 50 ? 'En progreso: priorice los controles con mayor peso.' : 'Riesgo alto: comience por lo básico (MFA, registros, mínimo privilegio).';
+    Snd.play(p >= 80 ? 'ok' : 'toggle');
+  });
+};
+
+/* Cap. 5 — SHA-256 y AES-GCM reales con SubtleCrypto */
+SIMS.webcrypto = el => {
+  el.innerHTML = `<h5>Laboratorio de criptografía real (Web Crypto API)</h5>
+  <label class="small text-secondary">Mensaje</label><input class="form-control" id="wc_in" value="Transferir $100 a la cuenta 1234" spellcheck="false">
+  <div class="row g-3 mt-1"><div class="col-lg-6"><div class="small text-secondary">SHA-256 del mensaje</div><div class="term" id="wc_h1" style="min-height:0"></div></div>
+  <div class="col-lg-6"><div class="small text-secondary">SHA-256 con UN carácter cambiado (efecto avalancha)</div><div class="term" id="wc_h2" style="min-height:0"></div></div></div>
+  <p class="small mt-2" id="wc_av"></p><hr style="border-color:var(--line)">
+  <div class="d-flex flex-wrap gap-2"><button class="btn-neon" id="wc_enc">Cifrar con AES-256-GCM</button><button class="btn-neon" id="wc_dec" disabled>Descifrar</button><button class="btn-neon" id="wc_tam" disabled>Alterar 1 bit y descifrar</button></div>
+  <div class="term mt-2" id="wc_out" style="min-height:90px">// Pulse «Cifrar» para generar una clave aleatoria de 256 bits en este navegador.</div>`;
+  if (!(window.crypto && crypto.subtle)) { $('#wc_out', el).innerHTML = '<span class="err">Web Crypto requiere un contexto seguro (https o localhost).</span>'; return; }
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), enc = new TextEncoder(), dec = new TextDecoder();
+  const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+  const bits = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { n += x & 1; x >>= 1; } } return n; };
+  const upd = async () => {
+    const m = $('#wc_in', el).value, m2 = m.length ? m.slice(0, -1) + String.fromCharCode(m.charCodeAt(m.length - 1) ^ 1) : 'x';
+    const [a, b] = await Promise.all([sha(m), sha(m2)]);
+    $('#wc_h1', el).innerHTML = `<span class="ok">${a}</span>`; $('#wc_h2', el).innerHTML = `<span class="wr">${b}</span>`;
+    $('#wc_av', el).innerHTML = `Bits distintos: <b>${bits(a, b)}</b> de 256 (≈ 50 % esperado). Un cambio mínimo altera por completo el resumen: por eso los hashes detectan manipulación (integridad).`;
+  };
+  $('#wc_in', el).addEventListener('input', upd); upd();
+  let key, iv, ct; const out = $('#wc_out', el);
+  $('#wc_enc', el).onclick = async () => {
+    key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']); iv = crypto.getRandomValues(new Uint8Array(12));
+    ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode($('#wc_in', el).value)));
+    out.innerHTML = `<span class="dim">clave (256 bits): </span>${hex(await crypto.subtle.exportKey('raw', key))}\n<span class="dim">IV/nonce (96 bits, único por cifrado): </span>${hex(iv)}\n<span class="dim">texto cifrado + etiqueta GCM: </span><span class="ok">${hex(ct)}</span>`;
+    out.style.whiteSpace = 'pre-wrap'; $('#wc_dec', el).disabled = false; $('#wc_tam', el).disabled = false; Snd.play('ok');
+  };
+  const tryDec = async (c, label) => {
+    try { const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, c); out.innerHTML += `\n<span class="ok">✔ ${label}: «${esc(dec.decode(p))}»</span>`; Snd.play('ok'); }
+    catch { out.innerHTML += `\n<span class="err">✘ ${label}: la etiqueta de autenticación NO coincide → datos alterados, descifrado rechazado (integridad autenticada).</span>`; Snd.play('bad'); }
+  };
+  $('#wc_dec', el).onclick = () => tryDec(ct, 'Descifrado correcto');
+  $('#wc_tam', el).onclick = () => { const c = ct.slice(); c[0] ^= 1; tryDec(c, 'Texto alterado'); };
+};
+
+/* Cap. 5 — Cifrado de sobre (envelope encryption) */
+SIMS.envelope = el => {
+  const A = [
+    ['1 · La app pide una clave de datos', 'App → KMS: <code>GenerateDataKey(CMK)</code>', 'app,kms'],
+    ['2 · KMS devuelve dos copias de la DEK', 'KMS → App: DEK en <b>claro</b> + DEK <b>cifrada</b> con la CMK. La CMK nunca sale de KMS/HSM.', 'kms,app'],
+    ['3 · La app cifra los datos localmente', 'App usa la DEK en claro (AES-256-GCM) para cifrar el archivo.', 'app'],
+    ['4 · Se descarta la DEK en claro', 'La DEK en claro se borra de memoria; solo queda la DEK cifrada.', 'app'],
+    ['5 · Se almacena el paquete', 'App → Almacenamiento: datos cifrados + DEK cifrada (metadatos).', 'app,sto'],
+    ['6 · Para leer: se descifra la DEK', 'App → KMS: <code>Decrypt(DEK cifrada)</code>. KMS valida IAM + política de la clave y registra en CloudTrail.', 'app,kms'],
+    ['7 · Se descifran los datos', 'La app usa la DEK recuperada para descifrar y vuelve a descartarla.', 'app']];
+  el.innerHTML = `<h5>Cifrado de sobre paso a paso</h5><div class="env-diag"><div class="env-n" data-n="app"><i class="bi bi-app-indicator"></i>Aplicación</div><div class="env-n" data-n="kms"><i class="bi bi-key"></i>KMS / HSM<small>CMK</small></div><div class="env-n" data-n="sto"><i class="bi bi-database-lock"></i>Almacenamiento<small>datos + DEK cifrada</small></div></div><div class="callout def mt-3 mb-2" id="ev_t"></div><div class="d-flex gap-2"><button class="btn-neon sm" id="ev_p">← Anterior</button><button class="btn-neon sm" id="ev_n">Siguiente →</button><span class="small text-secondary ms-auto align-self-center" id="ev_c"></span></div><p class="small text-secondary mt-2 mb-0"><b>Ventaja:</b> la clave maestra es pequeña y protegida; los datos masivos se cifran localmente (rápido) y rotar la CMK solo reenvuelve las DEK.</p>`;
+  let i = 0; const draw = () => { const [t, d, n] = A[i]; $('#ev_t', el).innerHTML = `<div class="ttl">${t}</div>${d}`; $$('.env-n', el).forEach(x => x.classList.toggle('on', n.split(',').includes(x.dataset.n))); $('#ev_c', el).textContent = `${i + 1}/${A.length}`; };
+  $('#ev_n', el).onclick = () => { i = (i + 1) % A.length; Snd.play('click'); draw(); }; $('#ev_p', el).onclick = () => { i = (i + A.length - 1) % A.length; Snd.play('click'); draw(); }; draw();
+};
+
+/* Cap. 5 — Clasificación de datos */
+SIMS.classify = el => {
+  const L = ['Público', 'Interno', 'Confidencial', 'Restringido'];
+  const C = [['Folleto comercial publicado en el sitio web', 0, 'Sin cifrado obligatorio; integridad y disponibilidad.'], ['Directorio telefónico interno de la empresa', 1, 'Acceso autenticado, cifrado en tránsito.'], ['Contratos con clientes y precios', 2, 'Cifrado en reposo con CMK, acceso por rol y registro de acceso.'], ['Número de tarjeta (PAN) de clientes', 3, 'PCI DSS: cifrado/tokenización, segmentación, HSM, acceso mínimo y registros inmutables.'], ['Expedientes médicos de pacientes', 3, 'Dato sensible (Ley 8968): cifrado con claves propias, DLP, auditoría y minimización.'], ['Código fuente propietario', 2, 'Repositorio privado, escaneo de secretos, acceso por rol.'], ['Claves privadas y secretos de producción', 3, 'Gestor de secretos / HSM, rotación, jamás en repositorios.'], ['Nombre y correo de contacto de clientes (CR)', 2, 'Dato personal: consentimiento, finalidad, cifrado y derechos ARCO.']];
+  let i = 0, ok = 0;
+  const draw = () => {
+    if (i >= C.length) { el.innerHTML = `<h5>Clasificación de datos</h5><p class="q-score">${ok} / ${C.length}</p><button class="btn-neon" id="cl_r">Reintentar</button>`; $('#cl_r', el).onclick = () => { i = 0; ok = 0; draw(); }; Snd.play(ok >= 6 ? 'done' : 'alert'); return; }
+    el.innerHTML = `<h5>Clasifique el dato</h5><div class="game-card"><div class="small text-secondary">Dato ${i + 1} de ${C.length}</div><div class="sc">${C[i][0]}</div><div class="game-btns">${L.map((l, k) => `<button class="btn-neon" data-k="${k}">${l}</button>`).join('')}</div><div id="cl_f" class="mt-3 small"></div></div>`;
+  };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return; const q = C[i], good = +b.dataset.k === q[1];
+    $$('button[data-k]', el).forEach(x => x.disabled = true); if (good) ok++; Snd.play(good ? 'ok' : 'bad');
+    $('#cl_f', el).innerHTML = `<span class="${good ? 'text-success' : 'text-danger'}"><b>${good ? '✔ Correcto' : '✘ Era: ' + L[q[1]]}</b></span> — ${q[2]}<div class="mt-2"><button class="btn-neon sm" id="cl_n">Siguiente →</button></div>`;
+    $('#cl_n', el).onclick = () => { i++; draw(); };
+  });
+  draw();
+};
+
+/* Cap. 6 — Reglas de firewall (Security Group) */
+SIMS.fwtest = el => {
+  const R = [['443 desde cualquier origen (HTTPS)', 443, 'any', 0], ['22 (SSH) desde cualquier origen', 22, 'any', 1], ['22 (SSH) solo desde 10.0.0.0/8 (red corporativa)', 22, 'adm', 0], ['3306 (MySQL) solo desde el nivel de aplicación', 3306, 'app', 0], ['Todo el tráfico desde cualquier origen (any/any)', 0, 'any', 1]];
+  const SRC = { net: ['Internet (203.0.113.5)', 'any'], adm: ['Administrador (10.0.5.9)', 'adm'], app: ['Servidor de aplicación (10.0.2.20)', 'app'] };
+  el.innerHTML = `<h5>Firewall: reglas de entrada y probador de paquetes</h5><div class="row g-3"><div class="col-lg-7">${R.map((r, k) => `<label class="switch-row"><span>${r[0]} ${r[3] ? '<span class="pill bad">peligrosa</span>' : ''}</span><input type="checkbox" class="form-check-input" data-r="${k}" ${k < 1 || k === 3 ? 'checked' : ''}></label>`).join('')}</div>
+  <div class="col-lg-5"><label class="small text-secondary">Origen</label><select class="form-select form-select-sm mb-2" id="fw_s">${Object.entries(SRC).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select><label class="small text-secondary">Puerto destino</label><select class="form-select form-select-sm mb-2" id="fw_p">${[22, 443, 3306, 3389].map(p => `<option>${p}</option>`).join('')}</select><button class="btn-neon" id="fw_go">Enviar paquete</button></div></div><div id="fw_o" class="mt-3"></div><div id="fw_w" class="mt-2"></div>`;
+  const warn = () => { const on = $$('[data-r]', el).filter(i => i.checked).map(i => +i.dataset.r), w = on.filter(k => R[k][3]).map(k => R[k][0]); $('#fw_w', el).innerHTML = w.length ? `<div class="callout danger m-0"><div class="ttl">Reglas peligrosas activas</div><ul class="small mb-0">${w.map(x => `<li>${x}</li>`).join('')}</ul><p class="small mt-2 mb-0">Exponer SSH/RDP a Internet invita a fuerza bruta; use Session Manager / bastión / VPN.</p></div>` : '<div class="callout tip m-0"><div class="ttl">Sin reglas peligrosas</div><p class="small mb-0">Principio de mínimo privilegio aplicado.</p></div>'; };
+  el.addEventListener('change', e => { if (e.target.dataset.r !== undefined) { Snd.play('toggle'); warn(); } });
+  $('#fw_go', el).onclick = () => {
+    const on = $$('[data-r]', el).filter(i => i.checked).map(i => R[+i.dataset.r]), s = SRC[$('#fw_s', el).value][1], p = +$('#fw_p', el).value;
+    const hit = on.find(r => (r[1] === 0 || r[1] === p) && (r[2] === 'any' || r[2] === s || (r[2] === 'adm' && s === 'app' && false)));
+    const ok = !!hit; Snd.play(ok ? (hit[3] ? 'alert' : 'ok') : 'bad');
+    $('#fw_o', el).innerHTML = ok ? `<div class="callout ${hit[3] ? 'warn' : 'tip'} m-0"><div class="ttl">PERMITIDO por la regla: ${hit[0]}</div><p class="small mb-0">${hit[3] ? 'Permitido, pero la regla es demasiado amplia.' : 'Tráfico legítimo conforme al diseño.'} Los Security Groups son <b>con estado</b>: la respuesta vuelve sin otra regla.</p></div>` : `<div class="callout danger m-0"><div class="ttl">DENEGADO (denegación implícita)</div><p class="small mb-0">Ninguna regla coincide. Por defecto, todo lo no permitido se bloquea.</p></div>`;
+  };
+  warn();
+};
+
+/* Cap. 6 — Caza de eventos sospechosos en CloudTrail */
+SIMS.loghunt = el => {
+  const E = [['14:02 · ConsoleLogin · usuario: ana.dev · país: Costa Rica · MFA: sí', 0, 'Inicio de sesión habitual con MFA.'], ['02:17 · ConsoleLogin · usuario: contabilidad · país: nuevo país · MFA: no', 1, 'Acceso anómalo (país y hora) sin MFA: posible credencial robada.'], ['02:21 · CreateAccessKey · usuario: contabilidad · para: admin-root-svc', 1, 'Creación de claves para un administrador por un usuario inusual: persistencia/escalada.'], ['09:45 · AssumeRole · principal: pipeline-ci · rol: deploy-staging', 0, 'Automatización legítima con rol temporal.'], ['02:30 · StopLogging · trail: org-trail · usuario: contabilidad', 1, 'Desactivar el registro es evasión de defensa clásica (alerta crítica).'], ['03:05 · PutBucketPolicy · bucket: datos-clientes · Principal: "*"', 1, 'Política pública sobre un bucket sensible: exfiltración probable.'], ['10:12 · ListBuckets · usuario: dev.carlos', 0, 'Lectura de rutina de un desarrollador.'], ['03:40 · RunInstances ×60 · región: ap-southeast-3 (no usada)', 1, 'Cientos de instancias en región sin uso: probable criptominería.']];
+  const marked = new Set();
+  el.innerHTML = `<h5>Caza de amenazas: marque los eventos sospechosos</h5><p class="small text-secondary">Revise estos registros estilo CloudTrail. Seleccione los que investigaría de inmediato.</p>${E.map((e, k) => `<label class="switch-row"><span class="mono" style="font-family:var(--f-mono);font-size:.78rem">${esc(e[0])}</span><input type="checkbox" class="form-check-input" data-k="${k}"></label>`).join('')}<div class="mt-3"><button class="btn-neon" id="lh_go">Evaluar</button></div><div id="lh_o" class="mt-3"></div>`;
+  $('#lh_go', el).onclick = () => {
+    let ok = 0, bad = 0; const rows = E.map((e, k) => { const c = $(`[data-k="${k}"]`, el).checked, g = c === !!e[1]; g ? ok++ : bad++; return `<li class="${g ? 'text-success' : 'text-danger'}">${g ? '✔' : '✘'} ${e[1] ? '<b>Sospechoso</b>' : 'Benigno'} — ${e[2]}</li>`; });
+    $('#lh_o', el).innerHTML = `<div class="callout ${bad === 0 ? 'tip' : 'warn'} m-0"><div class="ttl">Aciertos: ${ok} / ${E.length}</div><ul class="small mb-0">${rows.join('')}</ul></div>`; Snd.play(bad === 0 ? 'done' : 'alert');
+  };
+};
+
+/* Cap. 6 — Orden de un plan de respuesta a incidentes */
+SIMS.irplaybook = el => {
+  const S = ['Triage: confirmar y clasificar el incidente', 'Contener: revocar claves y sesiones, aislar recursos', 'Preservar evidencia: instantáneas y registros', 'Determinar alcance con CloudTrail y registros', 'Erradicar persistencia: roles, claves, funciones', 'Recuperar y rotar todos los secretos expuestos', 'Notificar a legal, dirección y a PRODHAB si hay datos personales', 'Lecciones aprendidas y mejora de controles'];
+  const order = S.map((s, i) => [s, i]).sort(() => Math.random() - .5); let pick = [];
+  const draw = () => {
+    el.innerHTML = `<h5>Respuesta a incidentes: ordene las acciones</h5><p class="small text-secondary">Una clave de acceso de un administrador apareció en un repositorio público. Pulse las acciones en el orden correcto.</p><div class="d-grid gap-2">${order.map(([s, i]) => `<button class="q-opt ${pick.includes(i) ? 'ok' : ''}" data-i="${i}" ${pick.includes(i) ? 'disabled' : ''}>${pick.includes(i) ? (pick.indexOf(i) + 1) + '. ' : ''}${s}</button>`).join('')}</div><div id="ir_o" class="mt-3"></div><button class="btn-neon sm mt-2" id="ir_r">Reiniciar</button>`;
+    $('#ir_r', el).onclick = () => { pick = []; order.sort(() => Math.random() - .5); draw(); };
+  };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('.q-opt[data-i]'); if (!b || b.disabled) return; pick.push(+b.dataset.i); Snd.play('click'); draw();
+    if (pick.length === S.length) {
+      const good = pick.filter((v, k) => v === k).length;
+      $('#ir_o', el).innerHTML = `<div class="callout ${good === S.length ? 'tip' : 'warn'} m-0"><div class="ttl">Coincidencias con el orden recomendado: ${good} / ${S.length}</div><ol class="small mb-0">${S.map(s => `<li>${s}</li>`).join('')}</ol><p class="small mt-2 mb-0">Nota: el orden real puede solaparse (p. ej., preservar evidencia mientras se contiene), pero contener antes de investigar a fondo limita el daño.</p></div>`; Snd.play(good >= 6 ? 'done' : 'alert');
+    }
+  });
+  draw();
+};
+
+/* Cap. 7 — ¿Qué norma aplica? */
+SIMS.applicable = el => {
+  const Q = [['cr', 'Trato datos personales de personas en Costa Rica'], ['eu', 'Ofrezco servicios o monitoreo a residentes de la Unión Europea'], ['card', 'Almaceno, proceso o transmito datos de tarjetas de pago'], ['fin', 'Soy entidad financiera supervisada por SUGEF'], ['hlt', 'Manejo información de salud de pacientes en EE. UU.'], ['saas', 'Vendo un servicio SaaS a empresas que piden confianza'], ['fed', 'Quiero vender a agencias del gobierno federal de EE. UU.'], ['pub', 'Soy una institución del sector público costarricense'], ['proc', 'Actúo como procesador de datos personales en nube pública']];
+  const N = { cr: [['Ley N.° 8968 y su reglamento (PRODHAB)', 'Consentimiento, medidas de seguridad, transferencias y derechos del titular.']], eu: [['GDPR', 'Alcance extraterritorial; base legal, DPA con proveedores, notificación de brechas en 72 h.']], card: [['PCI DSS v4.0', 'Segmentar el entorno de datos de tarjetas, cifrar/tokenizar, registrar y evaluar.']], fin: [['SUGEF 14-17', 'Gobierno de TI, gestión de riesgos de terceros y de la nube, continuidad.'], ['ISO/IEC 27001 / NIST CSF', 'Marcos de referencia para estructurar el programa.']], hlt: [['HIPAA', 'Acuerdo de socio comercial (BAA) y salvaguardas para información de salud protegida.']], saas: [['SOC 2 Tipo II / ISO/IEC 27001', 'Evidencia independiente que sus clientes solicitarán.'], ['CSA STAR', 'Transparencia específica de nube (CAIQ).']], fed: [['FedRAMP / NIST SP 800-53', 'Autorización y línea base de controles para servicios cloud federales.']], pub: [['Ley N.° 9048 y lineamientos del MICITT', 'Delitos informáticos y gobernanza digital; verifique directrices de contratación.']], proc: [['ISO/IEC 27018 y 27017', 'Protección de datos personales y controles cloud para el proveedor.'], ['ISO/IEC 27701', 'Sistema de gestión de privacidad.']] };
+  el.innerHTML = `<h5>Asistente: ¿qué normas le aplican?</h5><div class="row g-1">${Q.map(([k, t]) => `<div class="col-lg-6"><label class="switch-row"><span>${t}</span><input type="checkbox" class="form-check-input" data-k="${k}"></label></div>`).join('')}</div><div id="ap_o" class="mt-3"></div>`;
+  const run = () => {
+    const sel = $$('input:checked', el).map(i => i.dataset.k), list = sel.flatMap(k => N[k]);
+    $('#ap_o', el).innerHTML = list.length ? `<div class="callout norm m-0"><div class="ttl">Normas a revisar (${list.length})</div><ul class="small mb-0">${list.map(([n, d]) => `<li><b>${n}</b> — ${d}</li>`).join('')}</ul></div><p class="small text-secondary mt-2 mb-0">Orientación didáctica; confirme el alcance con su asesor legal y de cumplimiento.</p>` : '<p class="small text-secondary">Marque las condiciones que describen su organización.</p>';
+  };
+  el.addEventListener('change', () => { Snd.play('toggle'); run(); }); run();
+};
+
+/* Cap. 7 — Madurez NIST CSF 2.0 (radar) */
+SIMS.maturity = el => {
+  const F = ['Gobernar', 'Identificar', 'Proteger', 'Detectar', 'Responder', 'Recuperar'], V = [2, 3, 3, 2, 2, 1];
+  el.innerHTML = `<h5>Autodiagnóstico de madurez (NIST CSF 2.0)</h5><div class="row g-3"><div class="col-lg-5">${F.map((f, i) => `<div class="mb-2"><div class="d-flex justify-content-between small"><span>${f}</span><b id="mt_${i}">${V[i]}</b></div><input type="range" class="form-range" min="1" max="5" value="${V[i]}" data-i="${i}"></div>`).join('')}<p class="small text-secondary mb-0">1 = inicial · 3 = definido · 5 = optimizado. La línea punteada es la meta (4).</p></div><div class="col-lg-7"><canvas id="mt_c" height="250"></canvas><div id="mt_o" class="small mt-2"></div></div></div>`;
+  const ch = makeChart('mt_c', { type: 'radar', data: { labels: F, datasets: [{ label: 'Actual', data: V.slice(), borderColor: '#22d3ee', backgroundColor: '#22d3ee33', pointBackgroundColor: '#22d3ee' }, { label: 'Meta', data: F.map(() => 4), borderColor: '#34d399', borderDash: [5, 5], pointRadius: 0, backgroundColor: 'transparent' }] }, options: { scales: { r: { min: 0, max: 5, ticks: { stepSize: 1, backdropColor: 'transparent' }, grid: { color: '#1e2d4a' }, angleLines: { color: '#1e2d4a' }, pointLabels: { color: '#c3cfe6' } } } } });
+  const run = () => { if (ch) { ch.data.datasets[0].data = V.slice(); ch.update(); } const m = Math.min(...V), w = F.filter((f, i) => V[i] === m); $('#mt_o', el).innerHTML = `Promedio: <b>${(V.reduce((a, b) => a + b, 0) / 6).toFixed(1)}</b>. Mayor brecha: <b>${w.join(', ')}</b> (nivel ${m}) → priorícela en la hoja de ruta.`; };
+  el.addEventListener('input', e => { const i = e.target.dataset.i; if (i === undefined) return; V[i] = +e.target.value; $('#mt_' + i, el).textContent = V[i]; run(); }); run();
+};
+
+/* Cap. 7 — Registro de riesgos: inherente vs residual */
+SIMS.riskreg = el => {
+  const R = [['Bucket público con datos personales', 4, 5, 70], ['Credenciales robadas sin MFA', 4, 5, 60], ['Caída regional del proveedor', 2, 4, 30], ['Ransomware sobre respaldos', 3, 5, 40], ['Incumplimiento contractual de un subencargado', 3, 3, 20]];
+  const cols = v => v >= 16 ? '#f87171' : v >= 10 ? '#fb923c' : v >= 5 ? '#fbbf24' : '#34d399';
+  el.innerHTML = `<h5>Registro de riesgos: inherente → residual</h5><div class="tbl-wrap"><table class="t"><thead><tr><th>Riesgo</th><th>P×I</th><th>Eficacia de controles</th><th>Residual</th><th>Tratamiento</th></tr></thead><tbody>${R.map((r, k) => `<tr data-k="${k}"><td>${r[0]}</td><td>${r[1]}×${r[2]} = <b>${r[1] * r[2]}</b></td><td style="min-width:150px"><input type="range" class="form-range" min="0" max="90" step="5" value="${r[3]}"> <span class="small">${r[3]}%</span></td><td class="res"></td><td class="tr small"></td></tr>`).join('')}</tbody></table></div><div id="rr_o" class="small"></div>`;
+  const run = () => {
+    let a = 0, b = 0;
+    $$('tbody tr', el).forEach(tr => {
+      const r = R[+tr.dataset.k], e = +$('input', tr).value; $('span', tr.children[2]).textContent = e + '%';
+      const inh = r[1] * r[2], res = Math.round(inh * (1 - e / 100) * 10) / 10; a += inh; b += res;
+      const c = $('.res', tr); c.innerHTML = `<b style="color:${cols(res)}">${res}</b>`;
+      $('.tr', tr).textContent = res >= 12 ? 'Mitigar más / evitar' : res >= 6 ? 'Mitigar o transferir' : 'Aceptar y monitorear';
+    });
+    $('#rr_o', el).innerHTML = `Riesgo total inherente: <b>${a}</b> → residual: <b>${b.toFixed(1)}</b> (reducción ${Math.round((1 - b / a) * 100)} %). Un riesgo residual por encima del apetito requiere más controles, transferencia o aprobación formal de la dirección.`;
+  };
+  el.addEventListener('input', run); run();
+};
+
 /* ---------------------------------------------------------
    8. Cuestionarios de autoevaluación
    --------------------------------------------------------- */
@@ -555,6 +849,38 @@ const QUIZ = {
     ['Según la Ley N.° 8968, quien decide sobre la finalidad y el tratamiento de los datos…', ['Pierde la responsabilidad al usar la nube', 'Sigue siendo responsable aunque subcontrate', 'Es el proveedor siempre', 'Está exento'], 1, 'Subcontratar no transfiere la obligación legal.'],
     ['El modelo «shared fate» de Google Cloud enfatiza…', ['Que el proveedor no tiene deberes', 'Que el proveedor ayuda activamente con guías y valores por defecto seguros', 'Solo SLA financieros', 'La eliminación de IAM'], 1, 'Va más allá del reparto de tareas: el proveedor se involucra en el éxito de seguridad del cliente.']
   ]
+  ,c4: [
+    ['La federación (SAML / OIDC) permite…', ['Compartir la contraseña entre nubes', 'Usar un proveedor de identidad central para acceder a varios servicios sin credenciales propias en cada uno', 'Eliminar la autorización', 'Cifrar discos'], 1, 'El IdP autentica y emite aserciones o tokens que el servicio confía.'],
+    ['¿Qué factor resiste mejor el phishing?', ['SMS', 'Código TOTP', 'Notificación push simple', 'Llave FIDO2 / passkey'], 3, 'FIDO2 vincula la credencial al origen legítimo.'],
+    ['En la evaluación de políticas, ¿qué prevalece?', ['El Allow más específico', 'El Deny explícito', 'La política más reciente', 'La del recurso'], 1, 'Un Deny explícito siempre gana.'],
+    ['Una SCP de una organización…', ['Otorga permisos a usuarios', 'Define el techo máximo de permisos de las cuentas', 'Cifra datos', 'Reemplaza el MFA'], 1, 'Las SCP no otorgan permisos; limitan lo que se puede conceder.'],
+    ['Mejor práctica para cargas de trabajo en la nube:', ['Claves de acceso de larga duración en el código', 'Roles con credenciales temporales', 'Compartir un usuario administrador', 'Contraseñas en variables públicas'], 1, 'Los roles emiten credenciales temporales y rotadas automáticamente.'],
+    ['El principio de mínimo privilegio significa…', ['Dar acceso total y auditar luego', 'Conceder solo los permisos necesarios y por el tiempo necesario', 'Usar una sola cuenta', 'Desactivar los registros'], 1, 'Reduce el radio de impacto de una credencial comprometida.']
+  ],
+  c5: [
+    ['El cifrado simétrico (p. ej., AES) se caracteriza por…', ['Usar un par de claves pública y privada', 'Usar la misma clave para cifrar y descifrar', 'Ser irreversible', 'No necesitar claves'], 1, 'Es rápido y adecuado para grandes volúmenes de datos.'],
+    ['En el cifrado de sobre, la DEK se protege con…', ['Una contraseña de usuario', 'La clave maestra (CMK) de KMS', 'Nada: queda en claro', 'El hash del archivo'], 1, 'La DEK se almacena cifrada ("envuelta") por la CMK.'],
+    ['Un hash como SHA-256 sirve principalmente para…', ['Confidencialidad', 'Integridad', 'Anonimato', 'Compresión'], 1, 'Detecta modificaciones; no es reversible.'],
+    ['AES-GCM además de cifrar proporciona…', ['Compresión', 'Autenticación de integridad (etiqueta)', 'Firma digital', 'Anonimato de la IP'], 1, 'Si el texto cifrado se altera, el descifrado falla.'],
+    ['Con BYOK / CMK propia el cliente…', ['Cede todo control al proveedor', 'Controla la política, rotación y revocación de su clave', 'Elimina la necesidad de IAM', 'Evita el cumplimiento'], 1, 'Mayor control y capacidad de revocar el acceso.'],
+    ['Un riesgo de la criptografía poscuántica «cosechar ahora, descifrar después» afecta sobre todo a…', ['Datos de vida corta', 'Datos con confidencialidad de largo plazo', 'Contenido público', 'Nombres de dominio'], 1, 'Por eso se planifica la transición a algoritmos resistentes (FIPS 203/204/205).']
+  ],
+  c6: [
+    ['Los Security Groups de AWS son…', ['Sin estado', 'Con estado y solo de permiso (allow)', 'Un WAF', 'Un IDS'], 1, 'No tienen reglas de denegación; lo no permitido se deniega.'],
+    ['Exponer SSH (22) a 0.0.0.0/0 es…', ['Una buena práctica', 'Una configuración riesgosa; use bastión, VPN o Session Manager', 'Obligatorio', 'Irrelevante'], 1, 'Invita a escaneos y fuerza bruta.'],
+    ['Para registros de auditoría confiables conviene…', ['Guardarlos en la misma cuenta que los recursos sin protección', 'Centralizarlos en una cuenta separada con inmutabilidad', 'Borrarlos pronto', 'No registrar eventos de gestión'], 1, 'Dificulta que un atacante borre sus huellas.'],
+    ['El evento StopLogging inesperado indica…', ['Mantenimiento seguro', 'Posible evasión de defensas', 'Mejor rendimiento', 'Nada'], 1, 'Desactivar el registro es una técnica clásica de evasión.'],
+    ['En respuesta a incidentes, tras la detección lo prioritario es…', ['Publicar en redes', 'Contener y preservar evidencia', 'Reiniciar todo', 'Ignorar'], 1, 'Limitar el daño sin destruir pruebas.'],
+    ['Un CSPM sirve para…', ['Cifrar tráfico', 'Detectar errores de configuración y desviaciones de la postura', 'Reemplazar el SIEM', 'Facturar'], 1, 'Evalúa continuamente cuentas y recursos contra una línea base.']
+  ],
+  c7: [
+    ['ISO/IEC 27001 es…', ['Una ley de Costa Rica', 'Un estándar certificable de SGSI', 'Un informe SOC', 'Un servicio de AWS'], 1, 'Establece un sistema de gestión de seguridad de la información.'],
+    ['SOC 2 Tipo II evalúa…', ['El diseño de controles en un instante', 'La eficacia operativa de controles durante un periodo', 'Solo datos de tarjetas', 'La ley 8968'], 1, 'El Tipo I evalúa el diseño; el II, la operación en el tiempo.'],
+    ['La Ley N.° 8968 regula…', ['Delitos informáticos', 'La protección de datos personales', 'Firmas digitales', 'Telecomunicaciones'], 1, 'Protección de la persona frente al tratamiento de sus datos personales.'],
+    ['Que su proveedor cloud tenga ISO 27001 implica…', ['Que su aplicación ya cumple', 'Que cubre su infraestructura, pero usted debe cumplir sus propios controles', 'Que no necesita auditoría', 'Que no hay riesgos'], 1, 'El cumplimiento es compartido: lea el alcance y los CUEC.'],
+    ['Las cuatro opciones de tratamiento del riesgo son…', ['Ignorar, ocultar, borrar, olvidar', 'Mitigar, transferir, aceptar, evitar', 'Cifrar, firmar, hashear, copiar', 'Detectar, responder, recuperar, ignorar'], 1, 'Se elige según el apetito de riesgo.'],
+    ['«Compliance as code» consiste en…', ['Escribir políticas en papel', 'Codificar reglas y evaluarlas continuamente de forma automática', 'Contratar más auditores', 'Cifrar el código'], 1, 'Detecta la deriva de configuración y genera evidencia continua.']
+  ]
 };
 function initQuiz(el) {
   const id = el.dataset.quiz, Q = QUIZ[id]; if (!Q) return;
@@ -579,10 +905,11 @@ function initQuiz(el) {
 function boot() {
   expandAcronyms();
   $$('.topic').forEach((t, i) => { if (!t.id) t.id = 'topic-' + i; });
-  buildTOC(); buildGlossary(); initGeneric(); Snd.paint();
+  buildTOC(); buildGlossary(); initGeneric(); Snd.paint(); buildPager(); buildIndex();
+  const ch0 = $('.chapter'); if (ch0 && PAGE !== 'index') store.set('last', { page: PAGE, file: location.pathname.split('/').pop() || (PAGE + '.html') });
   $$('[data-sim]').forEach(el => { const f = SIMS[el.dataset.sim]; if (f) { el.classList.add('sim'); try { f(el); } catch (err) { console.error(err); } } });
   $$('[data-quiz]').forEach(el => { el.classList.add('quiz'); initQuiz(el); });
-  initTTS();
+  initTTS(); initFX();
   paintProgress(); onScroll();
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
   mermaidSetup(); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(initMermaid, 50));

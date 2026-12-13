@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referencias — Seguridad en la Nube</title>
+<meta name="description" content="Libro interactivo de Seguridad en la Nube (Cloud Security): fundamentos, modelos, responsabilidad compartida, IAM, cifrado, monitoreo y cumplimiento con enfoque AWS, Azure, GCP y Costa Rica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M20 42a9 9 0 0 1 1-18 12 12 0 0 1 23 3 7 7 0 0 1-1 15z' fill='%23041019'/%3E%3C/svg%3E">
+</head>
+<body data-page="referencias">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div id="readProgress"><i></i></div>
+
+<aside id="sidebar" aria-label="Índice del libro">
+  <a class="sb-brand" href="index.html" style="text-decoration:none">
+    <div class="logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>
+    <div><h1>SEGURIDAD EN LA NUBE</h1><small>cloud-security // libro interactivo</small></div>
+  </a>
+  <div class="sb-global"><div class="d-flex justify-content-between"><span>PROGRESO GLOBAL</span><b id="globalPct">0%</b></div><div class="bar"><i id="globalBar"></i></div></div>
+  <nav id="toc"></nav>
+  <div class="p-3 border-top" style="border-color:var(--line)!important;display:flex;gap:.5rem">
+    <a class="tb-btn" href="index.html" title="Inicio"><i class="bi bi-house-door"></i></a>
+    <button class="tb-btn flex-fill" id="btnGloss" data-bs-toggle="offcanvas" data-bs-target="#glossary"><i class="bi bi-book-half"></i> Glosario</button>
+    <button class="tb-btn" id="btnReset" title="Reiniciar progreso"><i class="bi bi-arrow-counterclockwise"></i></button>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button class="tb-btn d-lg-none" id="btnMenu" aria-label="Menú"><i class="bi bi-list"></i></button>
+  <div class="crumb" id="crumb"><b>Seguridad en la Nube</b> · Libro interactivo</div>
+  <button class="tb-btn d-none d-md-inline-block" onclick="window.print()" title="Imprimir / PDF"><i class="bi bi-printer"></i></button>
+  <button class="tb-btn" id="btnMute" title="Silenciar efectos de sonido"></button>
+</header>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="glossary">
+  <div class="offcanvas-header"><h5 class="offcanvas-title">Glosario de siglas (<span id="glossCount">0</span>)</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><input id="glossSearch" class="form-control mb-3" placeholder="Buscar sigla o término…"><div id="glossList"></div></div>
+</div>
+
+<div class="modal fade" id="caseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-exclamation-octagon-fill text-warning"></i> <span id="caseTitle">Caso real</span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="caseBody"></div>
+</div></div></div>
+
+<div id="toasts" style="position:fixed;right:1rem;bottom:1rem;z-index:2000;max-width:340px"></div>
+
+<main><div class="wrap" id="book">
+<!-- ===================== REFERENCIAS ===================== -->
+<section class="chapter" id="referencias" data-n="R" data-title="Referencias (APA 7.ª edición)" style="margin-bottom:2rem">
+  <header class="chapter-hero"><div class="bgnum">R</div><div class="num">Referencias</div><h2>Referencias bibliográficas y normativas</h2>
+    <p class="mb-0 small text-secondary">Formato APA 7.ª edición, orden alfabético. Corresponde a las fuentes citadas en los capítulos 0 a 7. Verifique la vigencia de enlaces, versiones y artículos antes de citar o aplicar.</p></header>
+  <div class="refs">
+    <p>Amazon Web Services. (s. f.-a). <em>Shared responsibility model</em>. https://aws.amazon.com/compliance/shared-responsibility-model/</p>
+    <p>Amazon Web Services. (s. f.-b). <em>AWS Well-Architected Framework</em>. https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html</p>
+    <p>American Institute of Certified Public Accountants. (2017). <em>2017 trust services criteria for security, availability, processing integrity, confidentiality, and privacy</em>. AICPA.</p>
+    <p>Armbrust, M., Fox, A., Griffith, R., Joseph, A. D., Katz, R., Konwinski, A., Lee, G., Patterson, D., Rabkin, A., Stoica, I., &amp; Zaharia, M. (2010). A view of cloud computing. <em>Communications of the ACM, 53</em>(4), 50–58. https://doi.org/10.1145/1721654.1721672</p>
+    <p>Asamblea Legislativa de la República de Costa Rica. (2011). <em>Ley N.° 8968: Protección de la persona frente al tratamiento de sus datos personales</em>. Sistema Costarricense de Información Jurídica. http://www.pgrweb.go.cr/scij/</p>
+    <p>Asamblea Legislativa de la República de Costa Rica. (2012). <em>Ley N.° 9048: Reforma de varios artículos y modificación de la sección VIII, denominada delitos informáticos y conexos, del título VII del Código Penal</em>. Sistema Costarricense de Información Jurídica. http://www.pgrweb.go.cr/scij/</p>
+    <p>Asamblea Legislativa de la República de Costa Rica. (2017). <em>Ley N.° 9452: Aprobación de la adhesión de Costa Rica al Convenio sobre la Ciberdelincuencia</em>. Sistema Costarricense de Información Jurídica. http://www.pgrweb.go.cr/scij/</p>
+    <p>Barker, E. (2020). <em>Recommendation for key management: Part 1 – General</em> (NIST Special Publication 800-57 Part 1 Rev. 5). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-57pt1r5</p>
+    <p>Capital One. (2019). <em>Information on the Capital One cyber incident</em>. https://www.capitalone.com/digital/facts2019/</p>
+    <p>Center for Internet Security. (s. f.). <em>CIS Benchmarks</em>. https://www.cisecurity.org/cis-benchmarks</p>
+    <p>Cichonski, P., Millar, T., Grance, T., &amp; Scarfone, K. (2012). <em>Computer security incident handling guide</em> (NIST Special Publication 800-61 Rev. 2). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-61r2</p>
+    <p>Cloud Security Alliance. (2021). <em>Cloud Controls Matrix (CCM) v4</em>. https://cloudsecurityalliance.org/research/cloud-controls-matrix</p>
+    <p>Cloud Security Alliance. (2024). <em>Top threats to cloud computing 2024</em>. https://cloudsecurityalliance.org/artifacts/top-threats-to-cloud-computing-2024</p>
+    <p>Cyber Safety Review Board. (2024). <em>Review of the summer 2023 Microsoft Exchange Online intrusion</em>. Cybersecurity and Infrastructure Security Agency. https://www.cisa.gov/resources-tools/resources/csrb-review-summer-2023-microsoft-exchange-online-intrusion</p>
+    <p>Dworkin, M. (2007). <em>Recommendation for block cipher modes of operation: Galois/Counter Mode (GCM) and GMAC</em> (NIST Special Publication 800-38D). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-38D</p>
+    <p>Google Cloud. (s. f.). <em>Shared responsibilities and shared fate on Google Cloud</em>. https://cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate</p>
+    <p>Grassi, P. A., Garcia, M. E., &amp; Fenton, J. L. (2017). <em>Digital identity guidelines: Authentication and lifecycle management</em> (NIST Special Publication 800-63B). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-63b</p>
+    <p>Hardt, D. (Ed.). (2012). <em>The OAuth 2.0 authorization framework</em> (RFC 6749). Internet Engineering Task Force. https://doi.org/10.17487/RFC6749</p>
+    <p>International Organization for Standardization & International Electrotechnical Commission. (2014). <em>ISO/IEC 17789:2014: Information technology — Cloud computing — Reference architecture</em>. ISO.</p>
+    <p>International Organization for Standardization & International Electrotechnical Commission. (2015). <em>ISO/IEC 27017:2015: Information technology — Security techniques — Code of practice for information security controls based on ISO/IEC 27002 for cloud services</em>. ISO.</p>
+    <p>International Organization for Standardization & International Electrotechnical Commission. (2019). <em>ISO/IEC 27018:2019: Information technology — Security techniques — Code of practice for protection of personally identifiable information (PII) in public clouds acting as PII processors</em>. ISO.</p>
+    <p>International Organization for Standardization & International Electrotechnical Commission. (2022). <em>ISO/IEC 27001:2022: Information security, cybersecurity and privacy protection — Information security management systems — Requirements</em>. ISO.</p>
+    <p>Jansen, W., &amp; Grance, T. (2011). <em>Guidelines on security and privacy in public cloud computing</em> (NIST Special Publication 800-144). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-144</p>
+    <p>Joint Task Force Transformation Initiative. (2012). <em>Guide for conducting risk assessments</em> (NIST Special Publication 800-30 Rev. 1). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-30r1</p>
+    <p>Joint Task Force. (2020). <em>Security and privacy controls for information systems and organizations</em> (NIST Special Publication 800-53, Rev. 5). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-53r5</p>
+    <p>Jones, M., Bradley, J., &amp; Sakimura, N. (2015). <em>JSON Web Token (JWT)</em> (RFC 7519). Internet Engineering Task Force. https://doi.org/10.17487/RFC7519</p>
+    <p>Krutz, R. L., &amp; Vines, R. D. (2010). <em>Cloud security: A comprehensive guide to secure cloud computing</em>. Wiley.</p>
+    <p>Liu, F., Tong, J., Mao, J., Bohn, R., Messina, J., Badger, L., &amp; Leaf, D. (2011). <em>NIST cloud computing reference architecture</em> (NIST Special Publication 500-292). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.500-292</p>
+    <p>Mandiant. (2024, 10 de junio). <em>UNC5537 targets Snowflake customer instances for data theft and extortion</em>. Google Cloud Blog. https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion</p>
+    <p>Mell, P., &amp; Grance, T. (2011). <em>The NIST definition of cloud computing</em> (NIST Special Publication 800-145). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-145</p>
+    <p>Microsoft. (s. f.). <em>Shared responsibility in the cloud</em>. Microsoft Learn. https://learn.microsoft.com/azure/security/fundamentals/shared-responsibility</p>
+    <p>Ministerio de Ciencia, Innovación, Tecnología y Telecomunicaciones. (2023). <em>Estrategia nacional de ciberseguridad de Costa Rica 2023-2027</em>. MICITT. https://www.micitt.go.cr</p>
+    <p>MITRE. (s. f.). <em>ATT&amp;CK for enterprise: Cloud matrix</em>. https://attack.mitre.org/matrices/enterprise/cloud/</p>
+    <p>National Institute of Standards and Technology. (2024). <em>The NIST cybersecurity framework (CSF) 2.0</em> (NIST Cybersecurity White Paper 29). https://doi.org/10.6028/NIST.CSWP.29</p>
+    <p>OWASP Foundation. (2021). <em>OWASP Top 10:2021</em>. https://owasp.org/Top10/</p>
+    <p>Parlamento Europeo y Consejo de la Unión Europea. (2016). Reglamento (UE) 2016/679 relativo a la protección de las personas físicas en lo que respecta al tratamiento de datos personales (Reglamento general de protección de datos). <em>Diario Oficial de la Unión Europea, L 119</em>, 1–88. https://eur-lex.europa.eu/eli/reg/2016/679/oj</p>
+    <p>PCI Security Standards Council. (2022). <em>Payment Card Industry Data Security Standard: Requirements and testing procedures, version 4.0</em>. https://www.pcisecuritystandards.org/</p>
+    <p>Poder Ejecutivo de la República de Costa Rica. (2013). <em>Decreto Ejecutivo N.° 37554-JP: Reglamento a la Ley de protección de la persona frente al tratamiento de sus datos personales</em>. Sistema Costarricense de Información Jurídica. http://www.pgrweb.go.cr/scij/</p>
+    <p>República de Costa Rica. (2005). <em>Ley N.° 8454: Ley de certificados, firmas digitales y documentos electrónicos</em>. Sistema Costarricense de Información Jurídica. http://www.pgrweb.go.cr/scij/</p>
+    <p>Rescorla, E. (2018). <em>The Transport Layer Security (TLS) protocol version 1.3</em> (RFC 8446). Internet Engineering Task Force. https://doi.org/10.17487/RFC8446</p>
+    <p>Ristenpart, T., Tromer, E., Shacham, H., &amp; Savage, S. (2009). Hey, you, get off of my cloud: Exploring information leakage in third-party compute clouds. En <em>Proceedings of the 16th ACM Conference on Computer and Communications Security</em> (pp. 199–212). ACM. https://doi.org/10.1145/1653662.1653687</p>
+    <p>Rose, S., Borchert, O., Mitchell, S., &amp; Connelly, S. (2020). <em>Zero trust architecture</em> (NIST Special Publication 800-207). National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-207</p>
+    <p>Subashini, S., &amp; Kavitha, V. (2011). A survey on security issues in service delivery models of cloud computing. <em>Journal of Network and Computer Applications, 34</em>(1), 1–11. https://doi.org/10.1016/j.jnca.2010.07.006</p>
+    <p>Superintendencia General de Entidades Financieras. (2017). <em>Acuerdo SUGEF 14-17: Reglamento general de gestión de la tecnología de información</em>. SUGEF. https://www.sugef.fi.cr</p>
+    <p>Uber. (2022, 16 de septiembre). <em>Security update</em>. Uber Newsroom. https://www.uber.com/newsroom/security-update/</p>
+    <p>Wiz Research. (2023, 18 de septiembre). <em>38TB of data accidentally exposed by Microsoft AI researchers</em>. Wiz Blog. https://www.wiz.io/blog/38-terabytes-of-private-data-accidentally-exposed-by-microsoft-ai-researchers</p>
+  </div>
+</section>
+
+
+<div id="pager"></div>
+<footer class="bk">Seguridad en la Nube · Libro digital interactivo · Contenido educativo: valide normas, artículos legales y servicios de proveedores con las fuentes oficiales vigentes.</footer>
+</div></main>
+<template id="case-capone">
+      <p><strong>Qué ocurrió.</strong> En 2019, Capital One informó que una persona accedió sin autorización a información de aproximadamente 100 millones de personas en EE. UU. y 6 millones en Canadá (Capital One, 2019).</p>
+      <p><strong>Cómo.</strong> Un <em>firewall</em> de aplicaciones web mal configurado permitió una <strong>SSRF</strong> que consultó el servicio de metadatos y obtuvo credenciales temporales de un rol con permisos amplios sobre almacenamiento. Con ellas se listaron y copiaron buckets de S3.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Mínimo privilegio: el rol de un WAF no necesitaba leer cientos de buckets.</li><li>IMDSv2 y filtros de salida contra SSRF.</li><li>Alertas sobre uso anómalo de credenciales y sobre grandes lecturas de objetos.</li><li>Gestión de configuraciones y pruebas de seguridad continuas.</li></ul>
+      <p><strong>Responsabilidad:</strong> fue un fallo de configuración del <em>cliente</em>, no de la infraestructura de AWS; ilustra con claridad el modelo de responsabilidad compartida (Capítulo 3). La autoridad bancaria estadounidense (OCC) impuso posteriormente una sanción multimillonaria a la entidad.</p>
+    </template>
+<template id="case-codespaces">
+      <p><strong>Qué ocurrió.</strong> En junio de 2014, la empresa de alojamiento de repositorios <em>Code Spaces</em> sufrió un ataque contra su panel de control en AWS. El atacante exigió dinero y, al intentar la empresa recuperar el control, <strong>borró datos, respaldos y recursos</strong>.</p>
+      <p><strong>Resultado.</strong> La empresa cesó sus operaciones: ilustró que los respaldos almacenados en la <em>misma cuenta</em> y bajo las mismas credenciales no protegen ante un atacante con privilegios administrativos.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>MFA en todas las cuentas privilegiadas, y cuenta raíz sin uso cotidiano.</li><li>Respaldos en cuenta separada, con inmutabilidad (Object Lock) y credenciales distintas.</li><li>Separación de funciones y alertas ante eliminaciones masivas.</li></ul>
+    </template>
+<template id="case-uber">
+      <p><strong>Qué ocurrió.</strong> En 2016 atacantes accedieron a un repositorio privado de código donde se habían incluido <strong>credenciales de AWS</strong>, y con ellas a datos de usuarios y conductores almacenados en la nube. El caso se hizo público en 2017 y destacó por la gestión del incidente (pago a los atacantes y ocultamiento inicial).</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Nunca guardar secretos en el código: usar gestores de secretos y roles temporales.</li><li>Escaneo de secretos en repositorios y en el historial.</li><li>Notificación de incidentes conforme a la ley: ocultar una brecha agrava la responsabilidad.</li></ul>
+    </template>
+<template id="case-snowflake">
+      <p><strong>Qué ocurrió.</strong> En 2024, el grupo identificado por Mandiant como UNC5537 accedió a instancias de clientes de Snowflake usando <strong>credenciales previamente robadas mediante malware de tipo <em>infostealer</em></strong>. Las cuentas afectadas <strong>no tenían autenticación multifactor</strong> ni restricciones de red (Mandiant, 2024).</p>
+      <p><strong>Aprendizaje.</strong> La plataforma del proveedor no fue vulnerada: el fallo estuvo en la gestión de identidades del cliente. Es un ejemplo de <em>SaaS</em> donde la identidad es siempre responsabilidad del cliente.</p>
+      <ul><li>MFA obligatorio y políticas de red (listas de IP permitidas).</li><li>Rotación de credenciales expuestas y detección de inicios de sesión anómalos.</li><li>Protección de los equipos que acceden (anti-infostealer, [[EDR|Endpoint Detection and Response|Detección y Respuesta en Endpoints]]).</li></ul>
+    </template>
+<template id="case-storm">
+      <p><strong>Qué ocurrió.</strong> En 2023 un actor de amenazas, conocido como Storm-0558, falsificó tokens de autenticación usando una clave de firma robada del proveedor, y accedió a buzones de correo en Exchange Online de unas decenas de organizaciones, incluidas agencias gubernamentales. La detección vino de <strong>registros avanzados que los clientes habían habilitado</strong>.</p>
+      <p><strong>Importancia.</strong> El <em>Cyber Safety Review Board</em> de EE. UU. concluyó que el incidente era evitable y criticó la cultura de seguridad del proveedor (Cyber Safety Review Board, 2024). Demuestra que el <strong>proveedor también puede fallar</strong>, y que el cliente debe: (1) exigir transparencia, (2) habilitar registros detallados y (3) tener planes de contingencia.</p>
+    </template>
+<template id="case-log4shell">
+      <p><strong>Qué ocurrió.</strong> En diciembre de 2021 se divulgó <strong>CVE-2021-44228 (Log4Shell)</strong>, una vulnerabilidad de ejecución remota de código en la biblioteca Java Log4j, con puntuación CVSS máxima (10.0). Miles de aplicaciones desplegadas en VM y contenedores en la nube quedaron expuestas.</p>
+      <p><strong>¿De quién fue la responsabilidad?</strong> En IaaS y CaaS, <strong>el cliente</strong> era dueño de las aplicaciones y de las dependencias; los proveedores publicaron mitigaciones (reglas de WAF, parches en servicios gestionados), pero cada cliente debía inventariar y actualizar sus cargas. En servicios totalmente gestionados, el proveedor aplicó los parches.</p>
+      <ul><li>Mantener inventario de software y dependencias (SBOM).</li><li>Proceso de parcheo urgente con ventanas definidas.</li><li>Reglas de WAF y segmentación como control compensatorio.</li></ul>
+    </template>
+<template id="case-chaosdb">
+      <p><strong>Qué ocurrió.</strong> En agosto de 2021 investigadores de seguridad revelaron que una función de cuadernos Jupyter en Azure Cosmos DB podía permitir a un atacante obtener las claves primarias de bases de datos de <em>otros</em> clientes. Microsoft corrigió la vulnerabilidad y notificó a los clientes potencialmente afectados recomendándoles <strong>regenerar sus claves</strong>.</p>
+      <p><strong>Lección de responsabilidad compartida.</strong> La causa estaba <strong>del lado del proveedor</strong>, pero la mitigación final (rotar claves, revisar registros de acceso) estaba <strong>del lado del cliente</strong>. Por eso importan: claves rotables, registros activados, autenticación basada en identidad (en lugar de claves compartidas) y canales de notificación de seguridad del proveedor.</p>
+    </template>
+<template id="case-uber2022"><p><strong>Qué ocurrió.</strong> En septiembre de 2022 un atacante obtuvo las credenciales de un contratista de Uber (probablemente robadas con malware y vendidas) y, al toparse con MFA, <strong>envió repetidas notificaciones de aprobación</strong> hasta que el contratista aceptó una. Con acceso a la red interna encontró credenciales privilegiadas en scripts y accedió a varios sistemas (Uber, 2022).</p><p><strong>Lecciones:</strong></p><ul><li>MFA por notificación simple es débil: exigir coincidencia de número o FIDO2.</li><li>Nunca dejar secretos en scripts compartidos; usar gestor de secretos.</li><li>Segmentar y aplicar mínimo privilegio a contratistas.</li></ul></template>
+<template id="case-goldensaml"><p><strong>Qué ocurrió.</strong> En la campaña contra SolarWinds (2020), los atacantes, tras comprometer servidores de federación locales, obtuvieron material criptográfico para <strong>forjar aserciones SAML</strong> (técnica llamada «Golden SAML») y acceder a recursos en la nube como cualquier usuario, sin pasar por contraseña ni MFA (CISA, 2020).</p><p><strong>Lección:</strong> el IdP y sus claves de firma son activos de máxima criticidad («nivel 0»). Hay que aislarlos, monitorearlos, rotar claves de firma y vigilar la creación de federaciones o certificados nuevos.</p></template>
+<template id="case-sastoken"><p><strong>Qué ocurrió.</strong> En 2023 investigadores de Wiz descubrieron que un repositorio público de investigación de IA de Microsoft incluía un enlace <strong>SAS</strong> ([[SAS|Shared Access Signature|Firma de Acceso Compartido]]) de Azure Storage configurado con permisos excesivos (control total, no solo lectura), sin expiración razonable y sobre toda la cuenta de almacenamiento. Expuso decenas de terabytes de datos internos, incluidas copias de seguridad de equipos y secretos (Wiz, 2023). Microsoft revocó el enlace tras ser notificada.</p><p><strong>Lecciones:</strong></p><ul><li>Los tokens de acceso compartido deben tener el <strong>mínimo alcance, permisos y vida útil</strong>.</li><li>Preferir identidades y roles frente a tokens portables; usar políticas de acceso almacenadas para poder revocarlos.</li><li>Inventariar y monitorear los enlaces emitidos; escanear repositorios en busca de secretos.</li></ul></template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="toc.js"></script>
+<script src="glossary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

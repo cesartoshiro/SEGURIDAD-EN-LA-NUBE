@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 1 · Seguridad informática y riesgos específicos del cloud — Seguridad en la Nube</title>
+<meta name="description" content="Libro interactivo de Seguridad en la Nube (Cloud Security): fundamentos, modelos, responsabilidad compartida, IAM, cifrado, monitoreo y cumplimiento con enfoque AWS, Azure, GCP y Costa Rica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M20 42a9 9 0 0 1 1-18 12 12 0 0 1 23 3 7 7 0 0 1-1 15z' fill='%23041019'/%3E%3C/svg%3E">
+</head>
+<body data-page="cap1">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div id="readProgress"><i></i></div>
+
+<aside id="sidebar" aria-label="Índice del libro">
+  <a class="sb-brand" href="index.html" style="text-decoration:none">
+    <div class="logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>
+    <div><h1>SEGURIDAD EN LA NUBE</h1><small>cloud-security // libro interactivo</small></div>
+  </a>
+  <div class="sb-global"><div class="d-flex justify-content-between"><span>PROGRESO GLOBAL</span><b id="globalPct">0%</b></div><div class="bar"><i id="globalBar"></i></div></div>
+  <nav id="toc"></nav>
+  <div class="p-3 border-top" style="border-color:var(--line)!important;display:flex;gap:.5rem">
+    <a class="tb-btn" href="index.html" title="Inicio"><i class="bi bi-house-door"></i></a>
+    <button class="tb-btn flex-fill" id="btnGloss" data-bs-toggle="offcanvas" data-bs-target="#glossary"><i class="bi bi-book-half"></i> Glosario</button>
+    <button class="tb-btn" id="btnReset" title="Reiniciar progreso"><i class="bi bi-arrow-counterclockwise"></i></button>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button class="tb-btn d-lg-none" id="btnMenu" aria-label="Menú"><i class="bi bi-list"></i></button>
+  <div class="crumb" id="crumb"><b>Seguridad en la Nube</b> · Libro interactivo</div>
+  <button class="tb-btn d-none d-md-inline-block" onclick="window.print()" title="Imprimir / PDF"><i class="bi bi-printer"></i></button>
+  <button class="tb-btn" id="btnMute" title="Silenciar efectos de sonido"></button>
+</header>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="glossary">
+  <div class="offcanvas-header"><h5 class="offcanvas-title">Glosario de siglas (<span id="glossCount">0</span>)</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><input id="glossSearch" class="form-control mb-3" placeholder="Buscar sigla o término…"><div id="glossList"></div></div>
+</div>
+
+<div class="modal fade" id="caseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-exclamation-octagon-fill text-warning"></i> <span id="caseTitle">Caso real</span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="caseBody"></div>
+</div></div></div>
+
+<div id="toasts" style="position:fixed;right:1rem;bottom:1rem;z-index:2000;max-width:340px"></div>
+
+<main><div class="wrap" id="book">
+
+<!-- ===================== CAPÍTULO 1 ===================== -->
+<section class="chapter" id="cap1" data-n="1" data-title="Seguridad informática y riesgos específicos del cloud">
+  <header class="chapter-hero">
+    <div class="hero-orb"><i class="bi bi-shield-exclamation"></i><span class="ring"></span><span class="ring r2"></span></div><div class="bgnum">1</div>
+    <div class="num">Capítulo 1</div>
+    <h2>Seguridad informática y riesgos específicos del cloud</h2>
+    <ul class="objectives">
+      <li>Repasar los fundamentos de seguridad informática y expresarlos en términos de riesgo.</li>
+      <li>Identificar qué cambia al asegurar entornos cloud frente a un centro de datos tradicional.</li>
+      <li>Evaluar proveedores de nube con criterios objetivos de seguridad y cumplimiento.</li>
+      <li>Reconocer y priorizar las vulnerabilidades y amenazas propias de la nube, con casos reales.</li>
+    </ul>
+    <div class="audio-slot"></div>
+  </header>
+  <div class="chapter-body">
+
+  <!-- 1.1 -->
+  <section class="topic" id="c1-1" data-title="Fundamentos de seguridad informática">
+    <h3><i class="bi bi-shield-check ti"></i><span class="sec">1.1</span><span class="tt">Fundamentos de seguridad informática</span></h3>
+    <p>Antes de estudiar lo que es <em>distinto</em> en la nube, conviene fijar el vocabulario común de la seguridad de la información. Todo lo que sigue en este libro se apoya en estos conceptos.</p>
+
+    <h4>La tríada CIA</h4>
+    <p>La seguridad de la información persigue tres propiedades clásicas, conocidas como la tríada [[CIA|Confidentiality, Integrity, Availability|Confidencialidad, Integridad, Disponibilidad]]:</p>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-eye-slash ic"></i><h6>Confidencialidad</h6><p>Solo quien está autorizado puede ver la información.</p><div class="more">Controles: cifrado, control de acceso, clasificación de datos. Ruptura típica: fuga de una base de datos de clientes.</div></div>
+      <div class="icard"><i class="bi bi-patch-check ic" style="color:var(--green)"></i><h6>Integridad</h6><p>La información no se altera de forma no autorizada.</p><div class="more">Controles: firmas digitales, sumas de verificación (<em>hashes</em>), versionado, registros inmutables. Ruptura típica: manipulación de un saldo o de un archivo de configuración.</div></div>
+      <div class="icard"><i class="bi bi-activity ic" style="color:var(--amber)"></i><h6>Disponibilidad</h6><p>Los sistemas y datos están accesibles cuando se necesitan.</p><div class="more">Controles: redundancia, respaldos, protección anti-[[DDoS|Distributed Denial of Service|Denegación de Servicio Distribuida]], planes de continuidad. Ruptura típica: ransomware o caída regional.</div></div>
+    </div>
+    <p>A estas se suman los servicios [[AAA|Authentication, Authorization, Accounting|Autenticación, Autorización y Trazabilidad]]: <strong>autenticación</strong> (probar quién es usted), <strong>autorización</strong> (qué puede hacer) y <strong>trazabilidad</strong> o contabilidad (registrar qué hizo). Además, la <strong>no repudio</strong> impide negar una acción realizada. Los profundizaremos en los Capítulos 4 y 6.</p>
+
+    <h4>Activo, amenaza, vulnerabilidad, riesgo y control</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Término</th><th>Definición</th><th>Ejemplo en la nube</th></tr></thead><tbody>
+      <tr><td><strong>Activo</strong></td><td>Todo lo que tiene valor para la organización.</td><td>Un bucket con datos de clientes; una cuenta de administrador.</td></tr>
+      <tr><td><strong>Amenaza</strong></td><td>Causa potencial de un incidente.</td><td>Un atacante externo, un empleado descuidado, un fallo del proveedor.</td></tr>
+      <tr><td><strong>Vulnerabilidad</strong></td><td>Debilidad que una amenaza puede explotar.</td><td>Un bucket sin restricción pública; una clave de acceso sin rotar.</td></tr>
+      <tr><td><strong>Riesgo</strong></td><td>Efecto de la incertidumbre sobre los objetivos; se estima como <strong>probabilidad × impacto</strong>.</td><td>«Exposición pública de datos personales» (alta probabilidad, alto impacto).</td></tr>
+      <tr><td><strong>Control</strong></td><td>Medida que modifica el riesgo.</td><td>Block Public Access, [[MFA|Multi-Factor Authentication|Autenticación Multifactor]], cifrado con claves propias.</td></tr>
+    </tbody></table></div>
+
+    <h4>Tipos de controles</h4>
+    <ul>
+      <li><strong>Preventivos:</strong> evitan que ocurra el evento (políticas de denegación, MFA, segmentación).</li>
+      <li><strong>Detectivos:</strong> identifican lo ocurrido (registros, alertas, monitoreo).</li>
+      <li><strong>Correctivos / de respuesta:</strong> reducen el daño y restauran (restauración de respaldos, revocar credenciales).</li>
+      <li><strong>Disuasivos y compensatorios:</strong> desaniman al atacante o suplen una medida inviable.</li>
+    </ul>
+    <p>Por su naturaleza, los controles también pueden ser <strong>técnicos</strong>, <strong>administrativos</strong> (políticas, capacitación) o <strong>físicos</strong>. En la nube, el proveedor se encarga de la mayoría de los físicos; el cliente, de gran parte de los técnicos y administrativos.</p>
+
+    <div class="callout fund"><div class="ttl"><i class="bi bi-lightbulb"></i> Fundamento previo necesario · Redes y protocolos</div>
+      <p>Una <strong>dirección [[IP|Internet Protocol|Protocolo de Internet]]</strong> identifica un dispositivo en una red (p. ej., <code>10.0.1.25</code>). Un <strong>puerto</strong> identifica un servicio en ese dispositivo (p. ej., 443 para tráfico web cifrado). Los datos viajan sobre [[TCP|Transmission Control Protocol|Protocolo de Control de Transmisión]], que establece conexiones fiables, y se protegen en tránsito con [[TLS|Transport Layer Security|Seguridad de la Capa de Transporte]]. Un <strong>cortafuegos</strong> (<em>firewall</em>) permite o bloquea tráfico según IP, puerto y protocolo. Un <strong>segmento de red</strong> es una zona aislada dentro de una red mayor. Estos conceptos se profundizan en el Capítulo 2 (redes virtuales) y el Capítulo 6.</p>
+    </div>
+
+    <h4>Principios rectores de la industria</h4>
+    <div class="accordion" id="acc11">
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#a111">Principio de mínimo privilegio (<em>Least Privilege</em>)</button></h2>
+        <div id="a111" class="accordion-collapse collapse show" data-bs-parent="#acc11"><div class="accordion-body">
+          <p>Cada usuario, servicio o proceso debe tener <strong>únicamente los permisos estrictamente necesarios</strong>, durante el tiempo estrictamente necesario. Es el control más rentable en la nube: limita el «radio de explosión» (<em>blast radius</em>) de cualquier credencial robada. Ejemplo: un rol que solo puede leer un prefijo de un bucket, no todos los buckets de la cuenta.</p>
+        </div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#a112">Defensa en profundidad (<em>Defense in Depth</em>)</button></h2>
+        <div id="a112" class="accordion-collapse collapse" data-bs-parent="#acc11"><div class="accordion-body">
+          <p>Superponer varias capas de control independientes, de modo que el fallo de una no comprometa todo el sistema. En la nube: identidad → red → computación → aplicación → datos → monitoreo. Si falla el filtro de red, aún deben detener al atacante los permisos mínimos, el cifrado y las alertas.</p>
+          <figure class="fig mb-0">
+            <svg viewBox="0 0 560 300" role="img" aria-label="Defensa en profundidad en capas concéntricas">
+              <g class="svg-t" text-anchor="middle">
+              <circle cx="280" cy="150" r="140" fill="rgba(59,130,246,.08)" stroke="#3b82f6"/><text x="280" y="26" class="svg-h" fill="#7fb0ff">Gobernanza, políticas y cumplimiento</text>
+              <circle cx="280" cy="162" r="115" fill="rgba(34,211,238,.07)" stroke="#22d3ee"/><text x="280" y="62">Identidad y acceso (IAM, MFA)</text>
+              <circle cx="280" cy="172" r="90" fill="rgba(52,211,153,.08)" stroke="#34d399"/><text x="280" y="96">Red y perímetro lógico</text>
+              <circle cx="280" cy="182" r="65" fill="rgba(251,191,36,.08)" stroke="#fbbf24"/><text x="280" y="130">Cómputo y aplicación</text>
+              <circle cx="280" cy="192" r="40" fill="rgba(248,113,113,.15)" stroke="#f87171"/><text x="280" y="190" class="svg-h">DATOS</text><text x="280" y="206" font-size="11">cifrados</text>
+              </g></svg>
+            <figcaption>Fig. 1.1 — Capas concéntricas: cada capa asume que la anterior puede fallar.</figcaption>
+          </figure>
+        </div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#a113">Confianza cero (<em>Zero Trust</em>)</button></h2>
+        <div id="a113" class="accordion-collapse collapse" data-bs-parent="#acc11"><div class="accordion-body">
+          <p>Modelo descrito en la <em>NIST SP 800-207</em> (Rose et al., 2020): «nunca confíe, siempre verifique». Se asume que la red ya está comprometida y que ninguna solicitud es confiable por su ubicación. Cada acceso se evalúa con identidad, estado del dispositivo y contexto. En términos de arquitectura, un <strong>punto de decisión</strong> (<em>Policy Decision Point</em>) evalúa y un <strong>punto de aplicación</strong> (<em>Policy Enforcement Point</em>) permite o niega.</p>
+<pre class="mermaid">flowchart LR
+  U["Usuario o servicio"] -->|solicitud| PEP["Punto de aplicación"]
+  PEP --> PDP{"Punto de decisión"}
+  PDP --- ID[("Identidad")]
+  PDP --- DV[("Postura del dispositivo")]
+  PDP --- CX[("Contexto y riesgo")]
+  PDP -->|permitir o denegar| PEP
+  PEP -->|acceso mínimo y temporal| R["Recurso"]</pre>
+        </div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#a114">Otros principios esenciales</button></h2>
+        <div id="a114" class="accordion-collapse collapse" data-bs-parent="#acc11"><div class="accordion-body">
+          <ul class="mb-0"><li><strong>Seguridad por diseño y por defecto</strong> (<em>secure by design / default</em>).</li><li><strong>Separación de funciones:</strong> nadie debe controlar un proceso crítico de principio a fin.</li><li><strong>Fallo seguro</strong> (<em>fail-safe</em>): ante un error, denegar.</li><li><strong>Economía de mecanismo y mediación completa:</strong> diseños simples y verificación en cada acceso.</li><li><strong>Inmutabilidad:</strong> reemplazar en lugar de parchear en caliente (infraestructura efímera).</li></ul>
+        </div></div></div>
+    </div>
+
+    <div data-sim="riskmatrix"></div>
+  </section>
+
+  <!-- 1.2 -->
+  <section class="topic" id="c1-2" data-title="Seguridad en entornos cloud">
+    <h3><i class="bi bi-diagram-3 ti"></i><span class="sec">1.2</span><span class="tt">Seguridad en entornos cloud: qué cambia</span></h3>
+    <p>La mayoría de principios de la sección anterior siguen vigentes. Lo que cambia es <strong>dónde se aplican los controles y quién los opera</strong>. Seis diferencias estructurales explican casi todos los riesgos nuevos:</p>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-bounding-box-circles ic"></i><h6>1. El perímetro se disuelve</h6><p>No hay un «borde de la oficina» único.</p><div class="more">Las cargas de trabajo, usuarios y datos están distribuidos. La <strong>identidad</strong> sustituye a la red como perímetro principal.</div></div>
+      <div class="icard"><i class="bi bi-code-slash ic"></i><h6>2. Todo es una API</h6><p>La infraestructura se crea y modifica por programación.</p><div class="more">Quien posea credenciales con permisos de API puede crear, copiar o destruir infraestructura en segundos, desde cualquier lugar.</div></div>
+      <div class="icard"><i class="bi bi-hourglass-split ic"></i><h6>3. Recursos efímeros</h6><p>Contenedores y funciones viven minutos u horas.</p><div class="more">Los inventarios y análisis forenses clásicos no funcionan: se necesitan registros centralizados e inventario continuo.</div></div>
+      <div class="icard"><i class="bi bi-people ic"></i><h6>4. Multiinquilinato</h6><p>Su carga comparte hardware con la de otros.</p><div class="more">El aislamiento depende del proveedor y del hipervisor. Existen estudios académicos de ataques entre inquilinos (Ristenpart et al., 2009), hoy muy mitigados pero útiles para entender el riesgo.</div></div>
+      <div class="icard"><i class="bi bi-lightning-charge ic"></i><h6>5. Escala y velocidad</h6><p>Un error se replica miles de veces.</p><div class="more">Una plantilla de infraestructura como código con una mala regla de firewall puede desplegarse en cientos de cuentas en minutos.</div></div>
+      <div class="icard"><i class="bi bi-eyeglasses ic"></i><h6>6. Visibilidad compartida</h6><p>No puede inspeccionar el hardware ni la red física.</p><div class="more">La visibilidad depende de los registros que el proveedor exponga. Hay que habilitarlos explícitamente (Cap. 6).</div></div>
+    </div>
+
+    <h4>Plano de control y plano de datos</h4>
+    <p>Un concepto clave es distinguir dos «planos». El <strong>plano de control</strong> (<em>control plane</em>) es el conjunto de API y consolas con las que se <em>administran</em> los recursos (crear una VM, cambiar una política). El <strong>plano de datos</strong> (<em>data plane</em>) es el tráfico y las operaciones sobre los datos mismos (leer un objeto, consultar una base de datos). Un atacante que domina el plano de control puede abrir el plano de datos.</p>
+<pre class="mermaid">flowchart TB
+  subgraph CP["Plano de control"]
+    C1["Consola web"] --> API["APIs del proveedor"]
+    C2["CLI y SDK"] --> API
+    C3["Infraestructura como código"] --> API
+    API --> AZ{"IAM autentica y autoriza"}
+    AZ --> RES["Crear o modificar recursos"]
+  end
+  subgraph DP["Plano de datos"]
+    APP["Aplicaciones y usuarios"] --> DATA[("Datos: objetos, BD, discos")]
+  end
+  RES -.->|cambia la exposición| DATA</pre>
+    <figcaption class="small text-secondary text-center">Fig. 1.2 — Quien controla las credenciales del plano de control controla el entorno.</figcaption>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-journal-check"></i> Referencia normativa</div>
+      <p>La norma [[ISO|International Organization for Standardization|Organización Internacional de Normalización]]/[[IEC|International Electrotechnical Commission|Comisión Electrotécnica Internacional]] 27017:2015 extiende los controles de la ISO/IEC 27002 a servicios cloud, y la [[CSA|Cloud Security Alliance|Alianza de Seguridad en la Nube]] publica la <em>Cloud Controls Matrix</em> con dominios específicos (Cloud Security Alliance, 2021). Ambos marcos se desarrollan en el Capítulo 7.</p></div>
+
+    <h4>Categorías de herramientas de seguridad cloud</h4>
+    <p>El mercado ha creado siglas para cada tipo de control. Conviene conocerlas desde ahora porque reaparecerán en los capítulos siguientes:</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Sigla</th><th>Qué hace</th><th>Pregunta que responde</th></tr></thead><tbody>
+      <tr><td>[[CSPM|Cloud Security Posture Management|Gestión de la Postura de Seguridad en la Nube]]</td><td>Audita configuraciones frente a buenas prácticas y normas.</td><td>¿Está algo mal configurado?</td></tr>
+      <tr><td>[[CWPP|Cloud Workload Protection Platform|Plataforma de Protección de Cargas de Trabajo en la Nube]]</td><td>Protege VM, contenedores y funciones (vulnerabilidades, malware).</td><td>¿Mis cargas están protegidas?</td></tr>
+      <tr><td>[[CASB|Cloud Access Security Broker|Agente de Seguridad de Acceso a la Nube]]</td><td>Intermedia y controla el uso de aplicaciones SaaS (incluido <em>shadow IT</em>).</td><td>¿Quién usa qué servicio y con qué datos?</td></tr>
+      <tr><td>[[CIEM|Cloud Infrastructure Entitlement Management|Gestión de Derechos de Infraestructura en la Nube]]</td><td>Analiza y reduce permisos excesivos de identidades.</td><td>¿Quién puede hacer qué?</td></tr>
+      <tr><td>[[CNAPP|Cloud-Native Application Protection Platform|Plataforma de Protección de Aplicaciones Nativas de la Nube]]</td><td>Integra CSPM, CWPP, CIEM y análisis de código en una sola plataforma.</td><td>¿Cuál es el riesgo real de punta a punta?</td></tr>
+    </tbody></table></div>
+    <p><strong>Shadow IT</strong> (<em>TI en la sombra</em>) es el uso de servicios en la nube sin conocimiento ni aprobación del área de TI —por ejemplo, un equipo de ventas que sube una base de clientes a un servicio gratuito de intercambio de archivos—. Es un riesgo de gobierno de datos importante y una razón de ser de los CASB.</p>
+
+    <h4>El ciclo de vida de la seguridad en la nube</h4>
+    <p>Un programa maduro integra seguridad en cada fase: <strong>diseñar</strong> (arquitectura segura y modelado de amenazas) → <strong>construir</strong> (código y plantillas revisadas, <em>shift-left</em>) → <strong>desplegar</strong> (guardrails, políticas como código) → <strong>operar</strong> (monitoreo continuo, gestión de postura) → <strong>responder</strong> (detección, contención, lecciones aprendidas). Se tratará en los capítulos 6 y 7.</p>
+
+    <h4>Ejemplo práctico: endurecer el almacenamiento de objetos en los tres proveedores</h4>
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t12a" type="button">AWS</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t12b" type="button">Azure</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t12c" type="button">Google Cloud</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="t12a"><p>Bloquear acceso público a un bucket de S3 con <em>Block Public Access</em>:</p>
+<pre><code>aws s3api put-public-access-block \
+  --bucket corp-datos-clientes \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true</code></pre></div>
+        <div class="tab-pane fade" id="t12b"><p>Impedir el acceso anónimo a blobs en una cuenta de almacenamiento:</p>
+<pre><code>az storage account update \
+  --name stcorpdatos --resource-group rg-prod \
+  --allow-blob-public-access false</code></pre></div>
+        <div class="tab-pane fade" id="t12c"><p>Activar la prevención de acceso público en un bucket de Cloud Storage:</p>
+<pre><code>gcloud storage buckets update gs://corp-datos-clientes \
+  --public-access-prevention</code></pre></div>
+      </div>
+    </div>
+    <p class="small text-secondary mt-2">Los tres comandos expresan la misma idea de seguridad: <strong>denegar por defecto</strong> la exposición pública. Verifique siempre la sintaxis vigente en la documentación oficial.</p>
+  </section>
+
+  <!-- 1.3 -->
+  <section class="topic" id="c1-3" data-title="Proveedores de la nube">
+    <h3><i class="bi bi-buildings ti"></i><span class="sec">1.3</span><span class="tt">Proveedores de la nube</span></h3>
+    <p>La elección del proveedor es una decisión de seguridad. Cada plataforma ofrece servicios, certificaciones y enfoques distintos. Estas son las más relevantes para América Latina:</p>
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#p1" type="button">AWS</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#p2" type="button">Microsoft Azure</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#p3" type="button">Google Cloud</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#p4" type="button">Otros</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="p1">
+          <p><strong>Amazon Web Services</strong> fue pionera (2006) y mantiene el catálogo más amplio. Su modelo de aislamiento se basa en <strong>cuentas</strong> como límite de seguridad principal, agrupadas con <em>AWS Organizations</em>. Servicios de seguridad destacados: <em>IAM</em>, <em>KMS</em>, <em>CloudTrail</em> (auditoría), <em>GuardDuty</em> (detección de amenazas), <em>Security Hub</em> y <em>Config</em> (postura), <em>AWS WAF</em> (<em>Web Application Firewall</em>, cortafuegos de aplicaciones web) y <em>Shield</em> (protección web y anti-DDoS). Los informes de cumplimiento se obtienen en <em>AWS Artifact</em>.</p></div>
+        <div class="tab-pane fade" id="p2">
+          <p><strong>Microsoft Azure</strong> se integra con el ecosistema empresarial de Microsoft. Su eje de identidad es <strong>Microsoft Entra ID</strong> (antes <em>Azure Active Directory</em>) y su jerarquía de gobierno usa <em>grupos de administración</em>, suscripciones y grupos de recursos. Servicios destacados: <em>Defender for Cloud</em> (postura y protección de cargas), <em>Microsoft Sentinel</em> ([[SIEM|Security Information and Event Management|Gestión de Información y Eventos de Seguridad]] nativo), <em>Key Vault</em>, <em>Azure Policy</em> y <em>Azure Monitor</em>. Los informes de cumplimiento están en el <em>Service Trust Portal</em>.</p></div>
+        <div class="tab-pane fade" id="p3">
+          <p><strong>Google Cloud</strong> destaca por su red global privada, analítica de datos e IA. Organiza recursos en <em>organización → carpetas → proyectos</em> y promueve el concepto de <em>shared fate</em> (destino compartido). Servicios destacados: <em>Cloud IAM</em>, <em>Cloud KMS</em>, <em>Security Command Center</em>, <em>VPC Service Controls</em> (perímetros de datos), <em>Cloud Audit Logs</em> y <em>BeyondCorp</em> (implementación de Zero Trust). Informes en el <em>Compliance Resource Center</em>.</p></div>
+        <div class="tab-pane fade" id="p4">
+          <p>Otras opciones relevantes: <strong>Oracle Cloud Infrastructure</strong> (fuerte en bases de datos empresariales), <strong>IBM Cloud</strong> (híbrido y regulado), <strong>Alibaba Cloud</strong> (Asia) y proveedores regionales o locales de <em>hosting</em> y nubes privadas. En muchos países, incluida Costa Rica, existen proveedores de centros de datos que ofrecen nubes privadas o colocación con certificaciones locales; son opciones válidas cuando la residencia de datos es un requisito estricto.</p></div>
+      </div>
+    </div>
+
+    <h4>Cómo evaluar a un proveedor (diligencia debida)</h4>
+    <p>Un proveedor no es «seguro» o «inseguro» en abstracto: se evalúa con evidencia. Estos son los criterios mínimos:</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Criterio</th><th>Qué pedir o revisar</th></tr></thead><tbody>
+      <tr><td><strong>Certificaciones independientes</strong></td><td>ISO/IEC 27001, 27017, 27018; informes [[SOC|System and Organization Controls|Controles de Sistemas y Organizaciones]] 2 Tipo II; PCI DSS si hay pagos.</td></tr>
+      <tr><td><strong>Transparencia</strong></td><td>Registro CSA STAR (<em>Security, Trust, Assurance and Risk</em>), cuestionarios CAIQ, portales de confianza.</td></tr>
+      <tr><td><strong>Residencia y soberanía</strong></td><td>Regiones disponibles, posibilidad de restringir replicación, acceso de personal del proveedor, solicitudes gubernamentales.</td></tr>
+      <tr><td><strong>Contrato y [[DPA|Data Processing Agreement|Acuerdo de Procesamiento de Datos]]</strong></td><td>Roles de las partes, subencargados, notificación de incidentes, derecho de auditoría, devolución y borrado de datos.</td></tr>
+      <tr><td><strong>Disponibilidad y SLA</strong></td><td>Porcentajes, créditos, historial de incidentes públicos, arquitectura de resiliencia.</td></tr>
+      <tr><td><strong>Estrategia de salida</strong></td><td>Portabilidad de datos y formatos abiertos, costos de egreso, dependencias propietarias (<em>lock-in</em>).</td></tr>
+      <tr><td><strong>Capacidades de seguridad</strong></td><td>Cifrado con claves del cliente, registros completos, controles de red privados, integración con su SIEM.</td></tr>
+    </tbody></table></div>
+
+    <div class="callout warn"><div class="ttl"><i class="bi bi-exclamation-triangle"></i> Riesgo de concentración</div>
+      <p>Depender de una sola región o proveedor concentra el riesgo de disponibilidad. Incidentes públicos de gran alcance —por ejemplo, la interrupción de S3 en la región <code>us-east-1</code> de febrero de 2017, atribuida a un comando mal escrito durante una operación de mantenimiento, y la de diciembre de 2021 en la misma región— afectaron a miles de servicios de terceros. La lección: <strong>diseñar para fallos de zona y, para cargas críticas, de región</strong>.</p></div>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-journal-check"></i> CSA CCM y CAIQ</div>
+      <p>La <em>Cloud Controls Matrix</em> (CCM) v4 organiza los controles de seguridad cloud en 17 dominios y 197 objetivos de control, alineados con ISO, NIST y otros (Cloud Security Alliance, 2021). El cuestionario CAIQ permite al cliente solicitar al proveedor respuestas estandarizadas sobre esos controles.</p></div>
+  </section>
+
+  <!-- 1.4 -->
+  <section class="topic" id="c1-4" data-title="Vulnerabilidades y amenazas">
+    <h3><i class="bi bi-bug ti"></i><span class="sec">1.4</span><span class="tt">Vulnerabilidades y amenazas específicas del cloud</span></h3>
+    <p>Distinguimos entre <strong>vulnerabilidades</strong> (debilidades) y <strong>amenazas</strong> (quienes o lo que las explotan). Las vulnerabilidades de software se catalogan con identificadores [[CVE|Common Vulnerabilities and Exposures|Vulnerabilidades y Exposiciones Comunes]], se puntúan con [[CVSS|Common Vulnerability Scoring System|Sistema Común de Puntuación de Vulnerabilidades]] y se clasifican por tipo de debilidad con [[CWE|Common Weakness Enumeration|Enumeración Común de Debilidades]].</p>
+
+    <h4>Catálogos de referencia</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-list-ol ic"></i><h6>CSA · Top Threats</h6><p>Principales amenazas a la computación en la nube.</p><div class="more">La edición 2024 de la CSA prioriza: configuración errónea y control de cambios inadecuado; gestión de identidades y accesos; interfaces y APIs inseguras; estrategia de seguridad cloud inadecuada; recursos de terceros inseguros; desarrollo de software inseguro; divulgación accidental de datos; vulnerabilidades de sistemas; visibilidad limitada; recursos compartidos sin autenticación; amenazas persistentes avanzadas. Verifique el orden exacto en la publicación oficial.</div></div>
+      <div class="icard"><i class="bi bi-bug ic" style="color:var(--red)"></i><h6>OWASP Top 10</h6><p>Riesgos de aplicaciones web.</p><div class="more">El [[OWASP|Open Worldwide Application Security Project|Proyecto Abierto Mundial de Seguridad de Aplicaciones]] Top 10 (2021) incluye control de acceso roto, fallos criptográficos, inyección, diseño inseguro, configuración de seguridad incorrecta, componentes vulnerables, fallos de autenticación, integridad de software y datos, registro y monitoreo insuficientes, y <strong>SSRF</strong>. Existe también un listado específico de aplicaciones <em>cloud-native</em>.</div></div>
+      <div class="icard"><i class="bi bi-grid-3x3-gap ic" style="color:var(--violet)"></i><h6>MITRE ATT&amp;CK Cloud</h6><p>Tácticas y técnicas de adversarios.</p><div class="more">[[MITRE ATT&CK|Adversarial Tactics, Techniques, and Common Knowledge|Tácticas, Técnicas y Conocimiento Común Adversarios]] incluye matrices para IaaS, SaaS, Office 365 y proveedores de identidad: acceso inicial, persistencia, escalada de privilegios, evasión de defensas, acceso a credenciales, descubrimiento, movimiento lateral, recolección, exfiltración e impacto.</div></div>
+    </div>
+
+    <h4>Taxonomía práctica de vulnerabilidades cloud</h4>
+    <div class="accordion" id="acc14">
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#v1">1 · Configuraciones erróneas (<em>misconfigurations</em>)</button></h2>
+        <div id="v1" class="accordion-collapse collapse show" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>Es la causa principal de incidentes. Ejemplos: buckets o contenedores de almacenamiento públicos; bases de datos expuestas a Internet (<code>0.0.0.0/0</code> en el puerto 3306 o 27017); reglas de firewall permisivas; snapshots compartidos públicamente; registros de auditoría desactivados; cifrado no habilitado. <strong>Por qué ocurre:</strong> valores por defecto permisivos en servicios antiguos, complejidad de la consola, falta de revisión de cambios y presión por entregar.</p>
+          <p><strong>Ejemplo de política de bucket peligrosa</strong> (<code>Principal: "*"</code> concede a cualquiera):</p>
+<pre><code>{
+  "Effect": "Allow",
+  "Principal": "*",            <span class="tk-c">// ¡cualquiera en Internet!</span>
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::corp-datos-clientes/*"
+}</code></pre>
+        </div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v2">2 · Identidades y credenciales</button></h2>
+        <div id="v2" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>Claves de acceso de larga duración en repositorios de código, contraseñas reutilizadas, ausencia de MFA, roles con permisos <code>*:*</code>, cuentas de servicio sin rotación, <em>tokens</em> de sesión robados (<em>pass-the-cookie</em>), consentimientos OAuth abusivos. Las credenciales robadas son la vía de entrada más frecuente a entornos cloud. Se tratan en el Capítulo 4.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v3">3 · APIs e interfaces inseguras</button></h2>
+        <div id="v3" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>Las APIs del plano de control y las de las aplicaciones son el «nuevo borde». Riesgos: autenticación débil, autorización a nivel de objeto rota ([[BOLA|Broken Object Level Authorization|Autorización Rota a Nivel de Objeto]]), ausencia de límites de tasa, exposición excesiva de datos, endpoints olvidados («APIs zombi»). Mitigación: gateway de APIs, validación de esquemas, WAF, inventario y pruebas continuas.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v4">4 · Vulnerabilidades de software y de la cadena de suministro</button></h2>
+        <div id="v4" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>Parches pendientes en el SO invitado (responsabilidad del cliente en IaaS), imágenes de contenedor con bibliotecas vulnerables, dependencias comprometidas (<em>supply chain</em>), imágenes de máquina de origen desconocido. El caso <strong>Log4Shell</strong> (CVE-2021-44228) mostró cómo una biblioteca omnipresente expuso miles de cargas cloud. Mitigación: escaneo continuo de imágenes y dependencias, [[SBOM|Software Bill of Materials|Lista de Materiales de Software]], firmas y procedencia.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v5">5 · SSRF y abuso del servicio de metadatos</button></h2>
+        <div id="v5" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>La [[SSRF|Server-Side Request Forgery|Falsificación de Solicitudes del Lado del Servidor]] engaña a una aplicación para que realice peticiones a destinos internos. En la nube, el objetivo favorito es el [[IMDS|Instance Metadata Service|Servicio de Metadatos de Instancia]], accesible solo desde la propia instancia en <code>169.254.169.254</code>, que entrega <strong>credenciales temporales del rol asignado</strong>. La versión 2 (IMDSv2) exige un token obtenido con una petición <code>PUT</code>, lo que frustra los SSRF simples:</p>
+<pre><code><span class="tk-c"># IMDSv1: vulnerable a SSRF con un simple GET</span>
+curl http://169.254.169.254/latest/meta-data/iam/security-credentials/rol-app
+
+<span class="tk-c"># IMDSv2: requiere token de sesión (PUT + cabecera)</span>
+TOKEN=$(curl -X PUT "http://169.254.169.254/latest/api/token" \
+        -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+curl -H "X-aws-ec2-metadata-token: $TOKEN" \
+        http://169.254.169.254/latest/meta-data/
+
+<span class="tk-c"># Exigir IMDSv2 en una instancia existente</span>
+aws ec2 modify-instance-metadata-options --instance-id i-0abc123 \
+        --http-tokens required --http-endpoint enabled</code></pre>
+          <p>Azure y GCP también poseen servicios de metadatos (Azure IMDS; servidor de metadatos de Compute Engine) que requieren cabeceras específicas (<code>Metadata: true</code> y <code>Metadata-Flavor: Google</code>, respectivamente).</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v6">6 · Contenedores, Kubernetes y serverless</button></h2>
+        <div id="v6" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>Contenedores privilegiados, <em>sockets</em> de Docker montados, paneles de Kubernetes expuestos, roles <code>cluster-admin</code> excesivos, secretos en variables de entorno o en la imagen, funciones con permisos amplios, dependencias vulnerables dentro de funciones. En serverless, el atacante ya no «toma el servidor», sino que abusa de <strong>permisos y eventos</strong>.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v7">7 · Amenazas de disponibilidad y abuso de recursos</button></h2>
+        <div id="v7" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>DDoS volumétricos y de aplicación; <strong>cryptojacking</strong> (minado de criptomonedas con recursos robados, que dispara la factura); <strong>ransomware</strong> contra discos, bases de datos y respaldos; borrado malicioso de recursos (caso Code Spaces). Mitigación: protección anti-DDoS, cuotas, alertas de presupuesto, respaldos inmutables y aislados.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v8">8 · Amenazas internas y de terceros</button></h2>
+        <div id="v8" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>Empleados con privilegios excesivos, contratistas con acceso permanente, integraciones SaaS con permisos amplios, proveedores gestionados ([[MSP|Managed Service Provider|Proveedor de Servicios Gestionados]]) comprometidos y fallos del propio proveedor cloud. Requieren mínimo privilegio, acceso <em>just-in-time</em>, revisión periódica de accesos y gestión de riesgo de terceros.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#v9">9 · Aislamiento multiinquilino y canales laterales</button></h2>
+        <div id="v9" class="accordion-collapse collapse" data-bs-parent="#acc14"><div class="accordion-body">
+          <p>Ataques que aprovechan recursos físicos compartidos: ubicación conjunta de VM y canales laterales (Ristenpart et al., 2009), vulnerabilidades de CPU como Spectre y Meltdown (2018), escapes de contenedor o de hipervisor. Son infrecuentes y los proveedores aplican mitigaciones; el riesgo para el cliente se gestiona con aislamiento adicional (instancias dedicadas, cifrado de memoria confidencial) en cargas muy sensibles.</p></div></div></div>
+    </div>
+
+    <div data-sim="bucket"></div>
+    <div data-sim="radar"></div>
+
+    <h4>Cadena de ataque típica en la nube</h4>
+    <div class="timeline">
+      <div class="tl-i"><b>1 · Acceso inicial</b><br>Credenciales robadas, SSRF, servicio expuesto, phishing a un administrador.</div>
+      <div class="tl-i"><b>2 · Descubrimiento</b><br>El atacante enumera con la API: ¿quién soy? ¿qué buckets, roles y claves existen?</div>
+      <div class="tl-i"><b>3 · Escalada de privilegios</b><br>Abusa de roles mal configurados, políticas permisivas o <em>PassRole</em>.</div>
+      <div class="tl-i"><b>4 · Persistencia y evasión</b><br>Crea usuarios o claves nuevas, desactiva registros, apunta a regiones sin monitoreo.</div>
+      <div class="tl-i"><b>5 · Objetivo</b><br>Exfiltración de datos, cryptojacking, ransomware o destrucción.</div>
+      <div class="tl-i"><b>6 · Detección</b><br>Registros centralizados y alertas de comportamiento anómalo reducen drásticamente el tiempo de permanencia.</div>
+    </div>
+
+    <h4>Casos reales de estudio (pulse para abrir)</h4>
+    <div class="cards">
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-bank"></i> Capital One (2019)</h6><p>SSRF + rol excesivo en AWS.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="capone" data-title="Capital One · 2019">Abrir caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-code-square"></i> Code Spaces (2014)</h6><p>Control de consola, extorsión y borrado.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="codespaces" data-title="Code Spaces · 2014">Abrir caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-car-front"></i> Uber (2016)</h6><p>Claves AWS en un repositorio privado.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="uber" data-title="Uber · 2016">Abrir caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-snow"></i> Snowflake (2024)</h6><p>Credenciales robadas sin MFA.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="snowflake" data-title="Clientes de Snowflake · 2024">Abrir caso</button></div>
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-key"></i> Storm-0558 (2023)</h6><p>Fallo en el lado del proveedor.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="storm" data-title="Storm-0558 · Exchange Online · 2023">Abrir caso</button></div>
+    </div>
+
+    <div class="callout danger"><div class="ttl"><i class="bi bi-shield-exclamation"></i> Patrón común</div>
+      <p>En los cinco casos hay un denominador común: <strong>identidad, configuración y visibilidad</strong>. Las brechas rara vez provienen de técnicas exóticas, sino de permisos excesivos, ausencia de MFA, secretos expuestos y falta de monitoreo.</p></div>
+  </section>
+
+  <!-- 1.5 -->
+  <section class="topic" id="c1-5" data-title="Buenas prácticas y normativa del capítulo">
+    <h3><i class="bi bi-clipboard2-check ti"></i><span class="sec">1.5</span><span class="tt">Buenas prácticas y marco normativo del capítulo</span></h3>
+    <h4>Diez buenas prácticas fundacionales</h4>
+    <ol>
+      <li><strong>Activar MFA</strong> para toda identidad humana, y de forma resistente al <em>phishing</em> (llaves FIDO2) para administradores.</li>
+      <li><strong>Aplicar mínimo privilegio</strong> y revisar permisos periódicamente.</li>
+      <li><strong>Eliminar credenciales de larga duración</strong>: preferir roles temporales y federación.</li>
+      <li><strong>Gestionar secretos</strong> en servicios dedicados, nunca en código ni variables sin protección.</li>
+      <li><strong>Bloquear exposición pública</strong> por defecto a nivel de cuenta/organización.</li>
+      <li><strong>Cifrar datos</strong> en reposo y en tránsito, con claves bajo control del cliente cuando proceda.</li>
+      <li><strong>Habilitar registros</strong> de auditoría en todas las regiones y centralizarlos en cuenta separada.</li>
+      <li><strong>Gestionar la postura</strong> con CSPM y políticas como código ([[IaC|Infrastructure as Code|Infraestructura como Código]]).</li>
+      <li><strong>Segmentar</strong> entornos (producción, pruebas) en cuentas o suscripciones distintas.</li>
+      <li><strong>Planificar la respuesta</strong> a incidentes y practicarla.</li>
+    </ol>
+    <p>Estas prácticas se alinean con el <em>Well-Architected Framework</em> de cada proveedor (pilar de seguridad) y con el <em>CIS Benchmarks</em> (Center for Internet Security), que ofrece listas de verificación específicas para AWS, Azure y GCP.</p>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-globe-europe-africa"></i> Marco normativo internacional (adelanto)</div>
+      <ul class="mb-0"><li><strong>ISO/IEC 27001:2022:</strong> requisitos de un sistema de gestión de seguridad de la información (SGSI).</li><li><strong>ISO/IEC 27017:2015 / 27018:2019:</strong> controles para servicios cloud / protección de datos personales en la nube pública.</li><li><strong>NIST SP 800-53 Rev. 5</strong> y <strong>NIST CSF 2.0:</strong> catálogo de controles y marco de ciberseguridad (Joint Task Force, 2020; NIST, 2024).</li><li><strong>[[GDPR|General Data Protection Regulation|Reglamento General de Protección de Datos]]</strong> y <strong>[[PCI DSS|Payment Card Industry Data Security Standard|Estándar de Seguridad de Datos de la Industria de Tarjetas de Pago]]:</strong> privacidad en la Unión Europea y datos de tarjetas.</li></ul>
+      <p class="small mt-2 mb-0">El análisis completo de cada norma se encuentra en el Capítulo 7.</p></div>
+
+    <div class="callout cr"><div class="ttl"><i class="bi bi-flag-fill"></i> Normativa en Costa Rica aplicable a este capítulo</div>
+      <ul class="mb-0">
+        <li><strong>Ley N.° 8968</strong>, <em>Protección de la Persona frente al Tratamiento de sus Datos Personales</em> (2011), y su Reglamento (Decreto Ejecutivo N.° 37554-JP): exigen medidas de seguridad técnicas, organizativas y administrativas para proteger los datos personales contra pérdida, destrucción, alteración o acceso no autorizado. La autoridad de control es la <strong>PRODHAB</strong> (Agencia de Protección de Datos de los Habitantes). Una brecha por un bucket expuesto es, además de un incidente técnico, un posible incumplimiento legal.</li>
+        <li><strong>Ley N.° 9048</strong>, <em>Delitos informáticos y conexos</em> (reforma al Código Penal, 2012): tipifica conductas como el daño informático, la suplantación de identidad, el espionaje informático, la instalación o propagación de programas maliciosos y la suplantación de páginas electrónicas. Es el fundamento penal contra intrusiones como las descritas en los casos. <em>Verifique los artículos vigentes tras reformas posteriores.</em></li>
+        <li><strong>Convenio de Budapest</strong> sobre ciberdelincuencia, al que Costa Rica se adhirió (Ley N.° 9452, 2017): cooperación internacional en investigación de delitos informáticos, relevante cuando los datos residen en nubes extranjeras.</li>
+        <li><strong>MICITT</strong> (Ministerio de Ciencia, Innovación, Tecnología y Telecomunicaciones) y su <strong>CSIRT-CR</strong> (equipo nacional de respuesta a incidentes): coordinación de ciberseguridad y la Estrategia Nacional de Ciberseguridad vigente.</li>
+      </ul></div>
+
+    <div class="takeaways"><div class="tk-title"><i class="bi bi-stars"></i> Ideas clave del capítulo</div><ul><li><i class="bi bi-check-circle-fill"></i><span>Riesgo = <b>probabilidad × impacto</b>; los controles lo modifican.</span></li><li><i class="bi bi-check-circle-fill"></i><span>En la nube <b>la identidad es el nuevo perímetro</b> y todo es una API.</span></li><li><i class="bi bi-check-circle-fill"></i><span>La mayoría de brechas: <b>configuración, credenciales y falta de visibilidad</b>.</span></li></ul></div>
+    <div class="quiz" data-quiz="c1"></div>
+  </section>
+  </div>
+</section>
+
+<div id="pager"></div>
+<footer class="bk">Seguridad en la Nube · Libro digital interactivo · Contenido educativo: valide normas, artículos legales y servicios de proveedores con las fuentes oficiales vigentes.</footer>
+</div></main>
+<template id="case-capone">
+      <p><strong>Qué ocurrió.</strong> En 2019, Capital One informó que una persona accedió sin autorización a información de aproximadamente 100 millones de personas en EE. UU. y 6 millones en Canadá (Capital One, 2019).</p>
+      <p><strong>Cómo.</strong> Un <em>firewall</em> de aplicaciones web mal configurado permitió una <strong>SSRF</strong> que consultó el servicio de metadatos y obtuvo credenciales temporales de un rol con permisos amplios sobre almacenamiento. Con ellas se listaron y copiaron buckets de S3.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Mínimo privilegio: el rol de un WAF no necesitaba leer cientos de buckets.</li><li>IMDSv2 y filtros de salida contra SSRF.</li><li>Alertas sobre uso anómalo de credenciales y sobre grandes lecturas de objetos.</li><li>Gestión de configuraciones y pruebas de seguridad continuas.</li></ul>
+      <p><strong>Responsabilidad:</strong> fue un fallo de configuración del <em>cliente</em>, no de la infraestructura de AWS; ilustra con claridad el modelo de responsabilidad compartida (Capítulo 3). La autoridad bancaria estadounidense (OCC) impuso posteriormente una sanción multimillonaria a la entidad.</p>
+    </template>
+<template id="case-codespaces">
+      <p><strong>Qué ocurrió.</strong> En junio de 2014, la empresa de alojamiento de repositorios <em>Code Spaces</em> sufrió un ataque contra su panel de control en AWS. El atacante exigió dinero y, al intentar la empresa recuperar el control, <strong>borró datos, respaldos y recursos</strong>.</p>
+      <p><strong>Resultado.</strong> La empresa cesó sus operaciones: ilustró que los respaldos almacenados en la <em>misma cuenta</em> y bajo las mismas credenciales no protegen ante un atacante con privilegios administrativos.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>MFA en todas las cuentas privilegiadas, y cuenta raíz sin uso cotidiano.</li><li>Respaldos en cuenta separada, con inmutabilidad (Object Lock) y credenciales distintas.</li><li>Separación de funciones y alertas ante eliminaciones masivas.</li></ul>
+    </template>
+<template id="case-uber">
+      <p><strong>Qué ocurrió.</strong> En 2016 atacantes accedieron a un repositorio privado de código donde se habían incluido <strong>credenciales de AWS</strong>, y con ellas a datos de usuarios y conductores almacenados en la nube. El caso se hizo público en 2017 y destacó por la gestión del incidente (pago a los atacantes y ocultamiento inicial).</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Nunca guardar secretos en el código: usar gestores de secretos y roles temporales.</li><li>Escaneo de secretos en repositorios y en el historial.</li><li>Notificación de incidentes conforme a la ley: ocultar una brecha agrava la responsabilidad.</li></ul>
+    </template>
+<template id="case-snowflake">
+      <p><strong>Qué ocurrió.</strong> En 2024, el grupo identificado por Mandiant como UNC5537 accedió a instancias de clientes de Snowflake usando <strong>credenciales previamente robadas mediante malware de tipo <em>infostealer</em></strong>. Las cuentas afectadas <strong>no tenían autenticación multifactor</strong> ni restricciones de red (Mandiant, 2024).</p>
+      <p><strong>Aprendizaje.</strong> La plataforma del proveedor no fue vulnerada: el fallo estuvo en la gestión de identidades del cliente. Es un ejemplo de <em>SaaS</em> donde la identidad es siempre responsabilidad del cliente.</p>
+      <ul><li>MFA obligatorio y políticas de red (listas de IP permitidas).</li><li>Rotación de credenciales expuestas y detección de inicios de sesión anómalos.</li><li>Protección de los equipos que acceden (anti-infostealer, [[EDR|Endpoint Detection and Response|Detección y Respuesta en Endpoints]]).</li></ul>
+    </template>
+<template id="case-storm">
+      <p><strong>Qué ocurrió.</strong> En 2023 un actor de amenazas, conocido como Storm-0558, falsificó tokens de autenticación usando una clave de firma robada del proveedor, y accedió a buzones de correo en Exchange Online de unas decenas de organizaciones, incluidas agencias gubernamentales. La detección vino de <strong>registros avanzados que los clientes habían habilitado</strong>.</p>
+      <p><strong>Importancia.</strong> El <em>Cyber Safety Review Board</em> de EE. UU. concluyó que el incidente era evitable y criticó la cultura de seguridad del proveedor (Cyber Safety Review Board, 2024). Demuestra que el <strong>proveedor también puede fallar</strong>, y que el cliente debe: (1) exigir transparencia, (2) habilitar registros detallados y (3) tener planes de contingencia.</p>
+    </template>
+<template id="case-log4shell">
+      <p><strong>Qué ocurrió.</strong> En diciembre de 2021 se divulgó <strong>CVE-2021-44228 (Log4Shell)</strong>, una vulnerabilidad de ejecución remota de código en la biblioteca Java Log4j, con puntuación CVSS máxima (10.0). Miles de aplicaciones desplegadas en VM y contenedores en la nube quedaron expuestas.</p>
+      <p><strong>¿De quién fue la responsabilidad?</strong> En IaaS y CaaS, <strong>el cliente</strong> era dueño de las aplicaciones y de las dependencias; los proveedores publicaron mitigaciones (reglas de WAF, parches en servicios gestionados), pero cada cliente debía inventariar y actualizar sus cargas. En servicios totalmente gestionados, el proveedor aplicó los parches.</p>
+      <ul><li>Mantener inventario de software y dependencias (SBOM).</li><li>Proceso de parcheo urgente con ventanas definidas.</li><li>Reglas de WAF y segmentación como control compensatorio.</li></ul>
+    </template>
+<template id="case-chaosdb">
+      <p><strong>Qué ocurrió.</strong> En agosto de 2021 investigadores de seguridad revelaron que una función de cuadernos Jupyter en Azure Cosmos DB podía permitir a un atacante obtener las claves primarias de bases de datos de <em>otros</em> clientes. Microsoft corrigió la vulnerabilidad y notificó a los clientes potencialmente afectados recomendándoles <strong>regenerar sus claves</strong>.</p>
+      <p><strong>Lección de responsabilidad compartida.</strong> La causa estaba <strong>del lado del proveedor</strong>, pero la mitigación final (rotar claves, revisar registros de acceso) estaba <strong>del lado del cliente</strong>. Por eso importan: claves rotables, registros activados, autenticación basada en identidad (en lugar de claves compartidas) y canales de notificación de seguridad del proveedor.</p>
+    </template>
+<template id="case-uber2022"><p><strong>Qué ocurrió.</strong> En septiembre de 2022 un atacante obtuvo las credenciales de un contratista de Uber (probablemente robadas con malware y vendidas) y, al toparse con MFA, <strong>envió repetidas notificaciones de aprobación</strong> hasta que el contratista aceptó una. Con acceso a la red interna encontró credenciales privilegiadas en scripts y accedió a varios sistemas (Uber, 2022).</p><p><strong>Lecciones:</strong></p><ul><li>MFA por notificación simple es débil: exigir coincidencia de número o FIDO2.</li><li>Nunca dejar secretos en scripts compartidos; usar gestor de secretos.</li><li>Segmentar y aplicar mínimo privilegio a contratistas.</li></ul></template>
+<template id="case-goldensaml"><p><strong>Qué ocurrió.</strong> En la campaña contra SolarWinds (2020), los atacantes, tras comprometer servidores de federación locales, obtuvieron material criptográfico para <strong>forjar aserciones SAML</strong> (técnica llamada «Golden SAML») y acceder a recursos en la nube como cualquier usuario, sin pasar por contraseña ni MFA (CISA, 2020).</p><p><strong>Lección:</strong> el IdP y sus claves de firma son activos de máxima criticidad («nivel 0»). Hay que aislarlos, monitorearlos, rotar claves de firma y vigilar la creación de federaciones o certificados nuevos.</p></template>
+<template id="case-sastoken"><p><strong>Qué ocurrió.</strong> En 2023 investigadores de Wiz descubrieron que un repositorio público de investigación de IA de Microsoft incluía un enlace <strong>SAS</strong> ([[SAS|Shared Access Signature|Firma de Acceso Compartido]]) de Azure Storage configurado con permisos excesivos (control total, no solo lectura), sin expiración razonable y sobre toda la cuenta de almacenamiento. Expuso decenas de terabytes de datos internos, incluidas copias de seguridad de equipos y secretos (Wiz, 2023). Microsoft revocó el enlace tras ser notificada.</p><p><strong>Lecciones:</strong></p><ul><li>Los tokens de acceso compartido deben tener el <strong>mínimo alcance, permisos y vida útil</strong>.</li><li>Preferir identidades y roles frente a tokens portables; usar políticas de acceso almacenadas para poder revocarlos.</li><li>Inventariar y monitorear los enlaces emitidos; escanear repositorios en busca de secretos.</li></ul></template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="toc.js"></script>
+<script src="glossary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -265,3 +265,86 @@ footer.bk{text-align:center;color:var(--muted);font:.75rem var(--f-mono);padding
 .term{word-break:break-word}
 @media(max-width:575.98px){.cover{padding:1.4rem}.topic>h3{font-size:1.3rem}.chapter-hero .bgnum{font-size:6rem}}
 .refs p,.topic p,.topic li{overflow-wrap:anywhere}
+
+/* =====================================================
+   Multipágina: efectos, tarjetas de capítulo, nuevos componentes
+   ===================================================== */
+#bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
+main,#sidebar,#topbar{position:relative}
+#sidebar,#topbar{position:fixed}
+main{z-index:1}
+
+/* aparición al desplazarse */
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media print{.js .reveal{opacity:1!important;transform:none!important}#bgfx{display:none}}
+
+/* iconos de tema */
+.topic>h3 .ti{font-size:1.5rem;color:var(--cyan);align-self:center;filter:drop-shadow(0 0 8px rgba(34,211,238,.55));animation:pulse 3s ease-in-out infinite}
+.toc-ch>a .n i{font-size:.95rem}
+
+/* orbe del encabezado de capítulo */
+.hero-orb{position:absolute;right:2.2rem;top:50%;width:92px;height:92px;margin-top:-46px;display:grid;place-items:center;pointer-events:none}
+.hero-orb>i{font-size:2.4rem;color:var(--cyan);position:relative;z-index:2;filter:drop-shadow(0 0 14px rgba(34,211,238,.7));animation:floaty 5s ease-in-out infinite}
+.hero-orb .ring{position:absolute;inset:0;border:2px dashed rgba(34,211,238,.45);border-radius:50%;animation:spin 14s linear infinite}
+.hero-orb .ring.r2{inset:-14px;border-color:rgba(167,139,250,.35);border-style:dotted;animation-duration:22s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chapter-hero{padding-right:clamp(1.2rem,12vw,9rem)}
+@media(max-width:700px){.hero-orb{display:none}.chapter-hero{padding-right:1.2rem}}
+.orbit{animation:spin 40s linear infinite}
+
+/* ideas clave */
+.takeaways{margin:2.2rem 0 0;border:1px solid rgba(52,211,153,.35);border-radius:16px;padding:1.1rem 1.3rem;background:linear-gradient(135deg,rgba(52,211,153,.10),rgba(34,211,238,.05))}
+.tk-title{font:700 .8rem var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin-bottom:.6rem;display:flex;gap:.5rem;align-items:center}
+.takeaways ul{list-style:none;margin:0;padding:0}
+.takeaways li{display:flex;gap:.6rem;align-items:flex-start;margin:.35rem 0}
+.takeaways li i{color:var(--green);margin-top:.28rem}
+
+/* píldoras */
+.pill{display:inline-block;font:700 .68rem var(--f-mono);padding:.12rem .55rem;border-radius:20px;border:1px solid;letter-spacing:.04em;white-space:nowrap}
+.pill.bad{color:var(--red);border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.1)}
+.pill.mid{color:var(--amber);border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.1)}
+.pill.ok{color:var(--green);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}
+
+/* índice (portada) */
+.ix-sec{margin:0 0 3rem}
+.ix-h{font:700 1.7rem var(--f-head);color:var(--head);display:flex;gap:.7rem;align-items:center;margin-bottom:.5rem}
+.ix-h i{color:var(--cyan)}
+.hero-term{margin-top:1.6rem;max-width:640px;min-height:150px;background:rgba(3,7,16,.85);border:1px solid #14213a;border-radius:12px;padding:.9rem 1.1rem;font:.78rem/1.6 var(--f-mono);color:#a5f3c8;white-space:pre-wrap;word-break:break-word;box-shadow:0 0 40px rgba(34,211,238,.08)}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--txt);font:600 .85rem var(--f-mono);border-radius:10px;padding:.4rem .9rem;transition:.2s}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+a.btn-neon,a.btn-ghost{display:inline-flex;gap:.4rem;align-items:center;text-decoration:none}
+.chapter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin-top:1.2rem}
+.chapter-card{position:relative;display:block;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.2rem 1rem;color:var(--txt);overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s;text-decoration:none}
+.chapter-card:hover{border-color:var(--cyan);box-shadow:var(--glow);text-decoration:none;color:var(--txt)}
+.chapter-card::after{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(34,211,238,.18),transparent 70%)}
+.cc-ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:1.4rem;color:#04101c;background:linear-gradient(135deg,var(--cyan),var(--blue));margin-bottom:.8rem;box-shadow:0 0 20px rgba(34,211,238,.35)}
+.chapter-card:nth-child(3n+2) .cc-ic{background:linear-gradient(135deg,var(--green),var(--cyan))}
+.chapter-card:nth-child(3n) .cc-ic{background:linear-gradient(135deg,var(--violet),var(--pink))}
+.cc-n{font:700 .7rem var(--f-mono);letter-spacing:.15em;color:var(--cyan);text-transform:uppercase}
+.chapter-card h3{font:700 1.08rem/1.3 var(--f-head);color:var(--head);margin:.3rem 0 .4rem}
+.cc-tag{font:.74rem var(--f-mono);color:var(--muted)}
+.cc-bar{height:5px;background:#0f1c35;border-radius:5px;margin-top:.9rem;overflow:hidden}
+.cc-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green));transition:width 1s}
+.node{transition:transform .3s;transform-box:fill-box;transform-origin:center}
+.node:hover{transform:scale(1.18)}
+.cover .stat b{font-variant-numeric:tabular-nums}
+
+/* paginación anterior / siguiente */
+#pager{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:3rem 0 1.5rem}
+.pg{display:flex;gap:.9rem;align-items:center;padding:1rem 1.2rem;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--txt);transition:.25s;text-decoration:none}
+.pg:hover{border-color:var(--cyan);box-shadow:var(--glow);transform:translateY(-3px);color:var(--txt);text-decoration:none}
+.pg i{font-size:1.6rem;color:var(--cyan)}
+.pg small{display:block;font:.7rem var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.pg b{font:700 .95rem/1.3 var(--f-head);color:var(--head)}
+.pg.next{flex-direction:row-reverse;text-align:right}
+@media(max-width:640px){#pager{grid-template-columns:1fr}}
+
+/* diagrama de cifrado de sobre */
+.env-diag{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+.env-n{border:1px solid var(--line);border-radius:14px;padding:.9rem .6rem;text-align:center;background:#0a1324;font:600 .85rem var(--f-head);color:var(--muted);transition:.35s;display:flex;flex-direction:column;gap:.2rem;align-items:center}
+.env-n i{font-size:1.7rem}.env-n small{font:.68rem var(--f-mono);color:var(--muted)}
+.env-n.on{border-color:var(--cyan);color:var(--head);box-shadow:var(--glow);transform:translateY(-4px)}
+.env-n.on i{color:var(--cyan)}
+.tabs-wrap{margin:1.4rem 0}
+.sim label.switch-row{cursor:pointer}

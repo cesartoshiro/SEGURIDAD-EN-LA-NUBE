@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 5 · Protección de datos y cifrado en la nube — Seguridad en la Nube</title>
+<meta name="description" content="Libro interactivo de Seguridad en la Nube (Cloud Security): fundamentos, modelos, responsabilidad compartida, IAM, cifrado, monitoreo y cumplimiento con enfoque AWS, Azure, GCP y Costa Rica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M20 42a9 9 0 0 1 1-18 12 12 0 0 1 23 3 7 7 0 0 1-1 15z' fill='%23041019'/%3E%3C/svg%3E">
+</head>
+<body data-page="cap5">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div id="readProgress"><i></i></div>
+
+<aside id="sidebar" aria-label="Índice del libro">
+  <a class="sb-brand" href="index.html" style="text-decoration:none">
+    <div class="logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>
+    <div><h1>SEGURIDAD EN LA NUBE</h1><small>cloud-security // libro interactivo</small></div>
+  </a>
+  <div class="sb-global"><div class="d-flex justify-content-between"><span>PROGRESO GLOBAL</span><b id="globalPct">0%</b></div><div class="bar"><i id="globalBar"></i></div></div>
+  <nav id="toc"></nav>
+  <div class="p-3 border-top" style="border-color:var(--line)!important;display:flex;gap:.5rem">
+    <a class="tb-btn" href="index.html" title="Inicio"><i class="bi bi-house-door"></i></a>
+    <button class="tb-btn flex-fill" id="btnGloss" data-bs-toggle="offcanvas" data-bs-target="#glossary"><i class="bi bi-book-half"></i> Glosario</button>
+    <button class="tb-btn" id="btnReset" title="Reiniciar progreso"><i class="bi bi-arrow-counterclockwise"></i></button>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button class="tb-btn d-lg-none" id="btnMenu" aria-label="Menú"><i class="bi bi-list"></i></button>
+  <div class="crumb" id="crumb"><b>Seguridad en la Nube</b> · Libro interactivo</div>
+  <button class="tb-btn d-none d-md-inline-block" onclick="window.print()" title="Imprimir / PDF"><i class="bi bi-printer"></i></button>
+  <button class="tb-btn" id="btnMute" title="Silenciar efectos de sonido"></button>
+</header>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="glossary">
+  <div class="offcanvas-header"><h5 class="offcanvas-title">Glosario de siglas (<span id="glossCount">0</span>)</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><input id="glossSearch" class="form-control mb-3" placeholder="Buscar sigla o término…"><div id="glossList"></div></div>
+</div>
+
+<div class="modal fade" id="caseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-exclamation-octagon-fill text-warning"></i> <span id="caseTitle">Caso real</span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="caseBody"></div>
+</div></div></div>
+
+<div id="toasts" style="position:fixed;right:1rem;bottom:1rem;z-index:2000;max-width:340px"></div>
+
+<main><div class="wrap" id="book">
+
+<!-- ===================== CAPÍTULO 5 ===================== -->
+<section class="chapter" id="cap5" data-n="5" data-title="Protección de datos y cifrado en la nube">
+  <header class="chapter-hero">
+    <div class="hero-orb"><i class="bi bi-lock"></i><span class="ring"></span><span class="ring r2"></span></div><div class="bgnum">5</div>
+    <div class="num">Capítulo 5</div>
+    <h2>Protección de datos y cifrado en la nube</h2>
+    <ul class="objectives">
+      <li>Comprender los fundamentos de criptografía: simétrica, asimétrica, hash, firmas, certificados y TLS.</li>
+      <li>Distinguir cifrado en reposo, en tránsito y en uso, y explicar el cifrado de sobre (<em>envelope encryption</em>).</li>
+      <li>Elegir un modelo de gestión de claves: administradas por el proveedor, por el cliente, BYOK o HYOK.</li>
+      <li>Aplicar principios de privacidad y la normativa (Ley 8968, GDPR) y usar las herramientas de cifrado de cada nube.</li>
+    </ul>
+    <div class="audio-slot"></div>
+  </header>
+  <div class="chapter-body">
+
+  <section class="topic" id="c5-1" data-title="Conceptos básicos de criptografía">
+    <h3><i class="bi bi-123 ti"></i><span class="sec">5.1</span><span class="tt">Conceptos básicos de criptografía</span></h3>
+    <p>La <strong>criptografía</strong> es la ciencia de transformar información para protegerla. En la nube es la última barrera: si un atacante obtiene acceso a un disco, a un respaldo o a un bucket, los datos cifrados con claves protegidas siguen siendo ilegibles. Esta sección ofrece el vocabulario mínimo para entender las siguientes.</p>
+
+    <div class="callout fund"><div class="ttl"><i class="bi bi-lightbulb"></i> Fundamento previo necesario · Bits, bytes y aleatoriedad</div>
+      <p>Una <strong>clave</strong> es un número muy grande, representado como una secuencia de <em>bits</em>. Una clave de 256 bits tiene 2<sup>256</sup> valores posibles: probarlos todos es inviable. La seguridad depende de que las claves sean <strong>verdaderamente aleatorias</strong> y de que permanezcan secretas; los algoritmos son públicos (principio de Kerckhoffs): nunca confíe en un cifrado «secreto» propio.</p></div>
+
+    <h4>Los cuatro bloques fundamentales</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-key-fill ic"></i><h6>Cifrado simétrico</h6><p>Una sola clave cifra y descifra.</p><div class="more">Rápido; ideal para grandes volúmenes. Estándar: [[AES|Advanced Encryption Standard|Estándar de Cifrado Avanzado]] con claves de 128 o 256 bits, preferentemente en modo [[GCM|Galois/Counter Mode|Modo Galois/Contador]], que además verifica integridad (cifrado autenticado). Reto: compartir la clave de forma segura.</div></div>
+      <div class="icard"><i class="bi bi-people-fill ic" style="color:var(--green)"></i><h6>Cifrado asimétrico</h6><p>Par de claves: pública y privada.</p><div class="more">Lo cifrado con la pública solo lo abre la privada (y viceversa para firmar). Algoritmos: [[RSA|Rivest–Shamir–Adleman|Rivest–Shamir–Adleman (apellidos de sus autores)]] y [[ECC|Elliptic Curve Cryptography|Criptografía de Curva Elíptica]]. Más lento; se usa para intercambiar claves y firmar.</div></div>
+      <div class="icard"><i class="bi bi-hash ic" style="color:var(--amber)"></i><h6>Funciones hash</h6><p>Huella de longitud fija, irreversible.</p><div class="more">[[SHA|Secure Hash Algorithm|Algoritmo Hash Seguro]]-256 produce 256 bits. Un cambio mínimo en el dato cambia todo el resultado (efecto avalancha). Se usa para integridad, contraseñas (con sal) y firmas. [[HMAC|Hash-based Message Authentication Code|Código de Autenticación de Mensajes basado en Hash]] añade una clave secreta para autenticar.</div></div>
+      <div class="icard"><i class="bi bi-vector-pen ic" style="color:var(--violet)"></i><h6>Firma digital</h6><p>Autenticidad, integridad y no repudio.</p><div class="more">Se calcula el hash del documento y se «firma» con la clave privada; cualquiera verifica con la pública. Base de certificados, firma de código y de imágenes de contenedor.</div></div>
+    </div>
+
+    <h4>Certificados y PKI</h4>
+    <p>¿Cómo sé que una clave pública pertenece de verdad a <code>banco.cr</code>? Un <strong>certificado digital</strong> vincula una clave pública con una identidad y está firmado por una <strong>[[CA|Certificate Authority|Autoridad Certificadora]]</strong> de confianza. El conjunto de CA, certificados, políticas y procedimientos es la <strong>[[PKI|Public Key Infrastructure|Infraestructura de Clave Pública]]</strong>. Los navegadores incluyen una lista de CA raíz confiables.</p>
+
+    <h4>TLS: cifrado en tránsito paso a paso</h4>
+    <p>[[TLS|Transport Layer Security|Seguridad de la Capa de Transporte]] protege la comunicación entre cliente y servidor. La versión 1.3 (RFC 8446) simplifica y endurece el protocolo:</p>
+    <figure class="fig">
+      <svg viewBox="0 0 880 330" role="img" aria-label="Handshake TLS 1.3 simplificado">
+        <defs><marker id="t5" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9z" fill="#22d3ee"/></marker></defs>
+        <g class="svg-t" text-anchor="middle">
+          <rect x="60" y="10" width="150" height="44" rx="10" fill="#0e1627" stroke="#22d3ee"/><text x="135" y="38" class="svg-h">Cliente</text>
+          <rect x="670" y="10" width="150" height="44" rx="10" fill="#0e1627" stroke="#34d399"/><text x="745" y="38" class="svg-h">Servidor</text>
+          <line x1="135" y1="54" x2="135" y2="320" stroke="#22d3ee" stroke-dasharray="4 4"/><line x1="745" y1="54" x2="745" y2="320" stroke="#34d399" stroke-dasharray="4 4"/>
+        </g>
+        <g stroke="#22d3ee" stroke-width="2" fill="none" marker-end="url(#t5)">
+          <path d="M135 90H740"/><path d="M745 140H140"/><path d="M745 190H140"/><path d="M135 240H740"/><path d="M745 290H140" stroke="#34d399"/>
+        </g>
+        <g class="svg-t" font-size="12.5" text-anchor="middle" fill="#d5deef">
+          <text x="440" y="82">① ClientHello: versiones, suites de cifrado, valor compartido (clave pública efímera)</text>
+          <text x="440" y="132">② ServerHello + valor compartido → ambos derivan la clave de sesión</text>
+          <text x="440" y="182">③ Certificado + firma (prueba que el servidor es quien dice ser)</text>
+          <text x="440" y="232">④ Finished (verificación) del cliente, ya cifrado</text>
+          <text x="440" y="282">⑤ Datos de aplicación cifrados con AES-GCM (clave de sesión simétrica)</text>
+        </g>
+        <circle r="5" fill="#fbbf24"><animateMotion dur="6s" repeatCount="indefinite" path="M135 90H740 M745 140H140 M745 190H140 M135 240H740 M745 290H140"/></circle>
+      </svg>
+      <figcaption>Fig. 5.1 — Se usa <strong>asimétrica</strong> para acordar la clave y <strong>simétrica</strong> para cifrar el tráfico (rápido).</figcaption>
+    </figure>
+
+    <h4>Tamaños y algoritmos recomendados</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Uso</th><th>Recomendado</th><th>Evitar</th></tr></thead><tbody>
+      <tr><td>Cifrado simétrico</td><td>AES-256-GCM (o AES-128-GCM), ChaCha20-Poly1305</td><td>DES, 3DES, RC4, ECB</td></tr>
+      <tr><td>Hash</td><td>SHA-256, SHA-384, SHA-3</td><td>MD5, SHA-1</td></tr>
+      <tr><td>Asimétrico</td><td>RSA ≥ 2048 bits (3072 preferible), ECDSA/ECDH P-256, Ed25519</td><td>RSA 1024</td></tr>
+      <tr><td>Contraseñas</td><td>Argon2id, bcrypt, scrypt con sal</td><td>Hash rápido sin sal</td></tr>
+      <tr><td>Transporte</td><td>TLS 1.2 con suites modernas y TLS 1.3</td><td>SSL, TLS 1.0 y 1.1</td></tr>
+    </tbody></table></div>
+
+    <div class="callout warn"><div class="ttl"><i class="bi bi-exclamation-triangle"></i> La amenaza cuántica</div>
+      <p>Un ordenador cuántico suficientemente grande podría romper RSA y ECC. Los datos con vida útil larga pueden ser capturados hoy y descifrados mañana (<em>«cosechar ahora, descifrar después»</em>). En 2024 el NIST publicó los primeros estándares de <strong>[[PQC|Post-Quantum Cryptography|Criptografía Poscuántica]]</strong> (FIPS 203, 204 y 205) y los proveedores cloud ya ofrecen intercambios híbridos en TLS. Planifique la «agilidad criptográfica»: poder cambiar de algoritmo sin rediseñar el sistema.</p></div>
+
+    <div data-sim="webcrypto"></div>
+  </section>
+
+  <section class="topic" id="c5-2" data-title="Modelos de cifrado y seguridad de los datos">
+    <h3><i class="bi bi-safe ti"></i><span class="sec">5.2</span><span class="tt">Modelos de cifrado y seguridad de los datos</span></h3>
+    <h4>Los tres estados de los datos</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-hdd ic"></i><h6>En reposo (<em>at rest</em>)</h6><p>Almacenados en discos, bases, respaldos.</p><div class="more">Cifrado de volúmenes, de objetos y de bases de datos (TDE). Protege ante robo de medios, acceso indebido a la capa de almacenamiento y errores de desecho. Casi todos los servicios lo ofrecen y <strong>conviene activarlo por defecto</strong>.</div></div>
+      <div class="icard"><i class="bi bi-arrow-left-right ic" style="color:var(--green)"></i><h6>En tránsito (<em>in transit</em>)</h6><p>Viajan por redes.</p><div class="more">TLS para clientes y APIs; mTLS entre servicios; IPsec/VPN y MACsec en enlaces. Exija TLS con una política de bucket o de la plataforma (denegar conexiones no cifradas).</div></div>
+      <div class="icard"><i class="bi bi-cpu ic" style="color:var(--violet)"></i><h6>En uso (<em>in use</em>)</h6><p>Se procesan en memoria.</p><div class="more">Es el estado más difícil de proteger. La <strong>computación confidencial</strong> usa [[TEE|Trusted Execution Environment|Entorno de Ejecución Confiable]] (AWS Nitro Enclaves, Azure Confidential Computing, Google Confidential VMs) que cifran la memoria y aíslan datos incluso del operador de la nube.</div></div>
+    </div>
+
+    <h4>Cifrado de sobre (<em>envelope encryption</em>)</h4>
+    <p>Cifrar terabytes directamente con una clave maestra sería lento y arriesgado. La solución estándar en todos los proveedores usa <strong>dos niveles de claves</strong>:</p>
+    <ul>
+      <li>[[DEK|Data Encryption Key|Clave de Cifrado de Datos]]: clave simétrica que cifra los datos; se genera por objeto, disco o archivo.</li>
+      <li>[[KEK|Key Encryption Key|Clave de Cifrado de Claves]]: clave maestra (en KMS/HSM) que cifra («envuelve») a las DEK. <strong>Nunca sale del servicio de claves.</strong></li>
+    </ul>
+    <p>Ventajas: la clave maestra casi no se expone; rotar la KEK solo exige re-envolver las DEK; cada objeto tiene su propia clave, lo que limita el daño de una filtración; y toda operación de descifrado deja un rastro en los registros del KMS.</p>
+
+    <div data-sim="envelope"></div>
+
+    <h4>Opciones de cifrado en almacenamiento (ejemplo AWS S3)</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Opción</th><th>Quién cifra</th><th>Quién custodia la clave</th><th>Control y auditoría</th></tr></thead><tbody>
+      <tr><td>[[SSE|Server-Side Encryption|Cifrado del Lado del Servidor]]-S3</td><td>Servicio</td><td>Claves administradas por AWS</td><td>Bajo; transparente. Quien lee con permisos recibe datos descifrados.</td></tr>
+      <tr><td>SSE-KMS (con CMK del cliente)</td><td>Servicio</td><td>Cliente, en KMS</td><td><strong>Alto:</strong> política de clave, registros por uso, revocación.</td></tr>
+      <tr><td>SSE-C</td><td>Servicio</td><td>Cliente aporta la clave en cada solicitud</td><td>Alto, pero operativamente pesado.</td></tr>
+      <tr><td>[[CSE|Client-Side Encryption|Cifrado del Lado del Cliente]]</td><td>Aplicación del cliente</td><td>Cliente (fuera del proveedor)</td><td>Máximo: el proveedor nunca ve texto claro.</td></tr>
+    </tbody></table></div>
+
+    <h4>Modelos de gestión de claves</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Modelo</th><th>Descripción</th><th>Cuándo usarlo</th></tr></thead><tbody>
+      <tr><td><strong>Administradas por el proveedor</strong></td><td>El proveedor crea, rota y protege las claves.</td><td>Datos de bajo riesgo; simplicidad.</td></tr>
+      <tr><td><strong>CMK</strong> (administradas por el cliente en el KMS)</td><td>El cliente define política, rotación y quién usa la clave.</td><td>Datos sensibles; necesidad de auditoría y revocación.</td></tr>
+      <tr><td>[[BYOK|Bring Your Own Key|Traiga su Propia Clave]]</td><td>El cliente genera el material de clave y lo importa al KMS.</td><td>Requisitos regulatorios de origen de la clave.</td></tr>
+      <tr><td>[[HYOK|Hold Your Own Key|Conserve su Propia Clave]] / EKM (gestor externo)</td><td>La clave permanece en un HSM del cliente; el proveedor la consulta por API.</td><td>Máxima soberanía; mayor complejidad y dependencia de disponibilidad.</td></tr>
+    </tbody></table></div>
+
+    <h4>Buenas prácticas de gestión de claves</h4>
+    <ul>
+      <li><strong>Separación de funciones:</strong> quien administra las claves no debe ser quien usa los datos (política de clave distinta de las políticas de datos).</li>
+      <li><strong>Rotación automática</strong> (por ejemplo, anual) y rotación inmediata ante sospecha.</li>
+      <li><strong>Claves distintas por entorno y sensibilidad</strong>; alias descriptivos y etiquetas.</li>
+      <li><strong>Desactivar y programar eliminación</strong> con periodo de espera; la eliminación de una clave equivale a <em>destruir criptográficamente</em> los datos (<em>crypto-shredding</em>).</li>
+      <li><strong>Registrar y alertar</strong> sobre <code>Decrypt</code>, <code>DisableKey</code> y <code>ScheduleKeyDeletion</code>.</li>
+      <li>Alineación con <em>NIST SP 800-57</em> (gestión de claves) y niveles de validación <strong>[[FIPS|Federal Information Processing Standards|Estándares Federales de Procesamiento de Información]] 140</strong> para HSM.</li>
+    </ul>
+
+    <h4>Otras técnicas de protección de datos</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-credit-card-2-front ic"></i><h6>Tokenización</h6><p>Sustituir el dato por un valor sin significado.</p><div class="more">El número de tarjeta real vive en una bóveda aislada; los sistemas usan el <em>token</em>. Reduce el alcance de PCI DSS.</div></div>
+      <div class="icard"><i class="bi bi-eraser ic" style="color:var(--green)"></i><h6>Enmascaramiento</h6><p>Ocultar parte del dato.</p><div class="more">Mostrar <code>**** 4821</code> en pantallas y entornos de pruebas; enmascaramiento dinámico en bases de datos.</div></div>
+      <div class="icard"><i class="bi bi-incognito ic" style="color:var(--violet)"></i><h6>Seudonimización y anonimización</h6><p>Reducir la identificabilidad.</p><div class="more">Seudonimizar: sustituir identificadores, con tabla de reversión aparte (sigue siendo dato personal). Anonimizar: irreversible (deja de ser dato personal si es efectiva).</div></div>
+      <div class="icard"><i class="bi bi-cloud-arrow-up ic" style="color:var(--amber)"></i><h6>Respaldos inmutables</h6><p>Copias que no se pueden alterar.</p><div class="more">Object Lock / WORM, copias en cuenta separada y cifradas: la defensa clave contra el <em>ransomware</em>.</div></div>
+    </div>
+  </section>
+
+  <section class="topic" id="c5-3" data-title="Privacidad de los datos">
+    <h3><i class="bi bi-eye-slash ti"></i><span class="sec">5.3</span><span class="tt">Privacidad de los datos</span></h3>
+    <p>La <strong>seguridad</strong> protege los datos de accesos no autorizados; la <strong>privacidad</strong> protege a las <em>personas</em> cuyos datos se tratan, y decide <em>qué se puede hacer</em> con ellos incluso con acceso autorizado. Se pueden tener datos muy seguros y, aun así, usarlos de forma ilegítima.</p>
+    <p>Se denomina [[PII|Personally Identifiable Information|Información de Identificación Personal]] a todo dato que identifica o hace identificable a una persona: nombre, cédula, correo, dirección IP, ubicación, datos biométricos. Los <strong>datos sensibles</strong> (salud, origen étnico, creencias, vida sexual, opiniones políticas) exigen protecciones reforzadas.</p>
+
+    <h4>Principios de privacidad</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Principio</th><th>Significado práctico en la nube</th></tr></thead><tbody>
+      <tr><td><strong>Licitud y consentimiento</strong></td><td>Base legal clara; el titular sabe para qué se usan sus datos.</td></tr>
+      <tr><td><strong>Finalidad</strong></td><td>No reutilizar datos para fines incompatibles (p. ej., entrenar modelos de IA sin base).</td></tr>
+      <tr><td><strong>Minimización</strong></td><td>Recolectar y conservar solo lo necesario; evitar copiar datos reales a entornos de prueba.</td></tr>
+      <tr><td><strong>Calidad y exactitud</strong></td><td>Datos correctos y actualizados.</td></tr>
+      <tr><td><strong>Limitación del plazo</strong></td><td>Retención definida y borrado verificable (incluidos respaldos y réplicas).</td></tr>
+      <tr><td><strong>Seguridad</strong></td><td>Cifrado, acceso mínimo, registros.</td></tr>
+      <tr><td><strong>Transparencia y derechos</strong></td><td>Acceso, rectificación, supresión y oposición atendidos en plazos.</td></tr>
+    </tbody></table></div>
+
+    <h4>Clasificación de datos: el punto de partida</h4>
+    <p>No se puede proteger lo que no se conoce. La <strong>clasificación</strong> asigna a cada conjunto de datos un nivel que determina los controles obligatorios. Un esquema típico:</p>
+    <div class="cards">
+      <div class="icard"><span class="ic" style="color:#34d399"><i class="bi bi-globe2"></i></span><h6>Público</h6><p>Puede divulgarse.</p><div class="more">Folletos, sitio web. Controles: integridad y disponibilidad.</div></div>
+      <div class="icard"><span class="ic" style="color:#22d3ee"><i class="bi bi-building"></i></span><h6>Interno</h6><p>Para uso de la organización.</p><div class="more">Políticas internas. Controles: autenticación y registro.</div></div>
+      <div class="icard"><span class="ic" style="color:#fbbf24"><i class="bi bi-lock"></i></span><h6>Confidencial</h6><p>Daño relevante si se filtra.</p><div class="more">Finanzas, contratos. Controles: cifrado con CMK, acceso por necesidad.</div></div>
+      <div class="icard"><span class="ic" style="color:#f87171"><i class="bi bi-shield-lock"></i></span><h6>Restringido / sensible</h6><p>Datos personales sensibles, tarjetas, secretos.</p><div class="more">Cifrado con claves propias, DLP, tokenización, aislamiento y registro exhaustivo.</div></div>
+    </div>
+    <p>En la nube la clasificación se automatiza con servicios que descubren datos sensibles: <em>Amazon Macie</em>, <em>Microsoft Purview</em> y <em>Sensitive Data Protection</em> (antes Cloud DLP) de Google Cloud.</p>
+
+    <div data-sim="classify"></div>
+
+    <h4>Residencia, soberanía y transferencia internacional</h4>
+    <p>La nube puede replicar datos entre regiones. Si los datos personales de residentes costarricenses se almacenan o procesan fuera del país, se activan las reglas de <strong>transferencia internacional</strong>. Controles: elegir la región; restringir replicación con políticas; revisar subencargados del proveedor y accesos remotos de soporte; y, para casos extremos, mantener las claves en el país (HYOK).</p>
+
+    <h4>Evaluación de impacto y privacidad desde el diseño</h4>
+    <p>Antes de lanzar un tratamiento de alto riesgo (datos sensibles, perfilado, uso masivo) se realiza una [[DPIA|Data Protection Impact Assessment|Evaluación de Impacto en la Protección de Datos]]: describir el tratamiento, evaluar necesidad y proporcionalidad, identificar riesgos para los titulares y definir medidas. La <strong>privacidad desde el diseño y por defecto</strong> (<em>privacy by design</em>) incorpora esos controles en la arquitectura.</p>
+
+    <h4>Caso: un enlace con demasiado alcance</h4>
+    <div class="cards">
+      <div class="icard" style="cursor:default"><h6><i class="bi bi-link-45deg"></i> Microsoft AI · SAS (2023)</h6><p>38 TB expuestos por un enlace de acceso compartido.</p><button class="btn-neon sm mt-2" data-bs-toggle="modal" data-bs-target="#caseModal" data-case="sastoken" data-title="Enlace SAS con permisos excesivos · 2023">Abrir caso</button></div>
+    </div>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-globe-europe-africa"></i> Marco normativo internacional</div>
+      <ul class="mb-0">
+        <li><strong>GDPR:</strong> principios del art. 5; derechos de acceso, rectificación, supresión, portabilidad y oposición (arts. 15–22); seguridad (art. 32); <strong>notificación de brechas en 72 horas</strong> (art. 33); evaluaciones de impacto (art. 35); transferencias internacionales (cap. V).</li>
+        <li><strong>ISO/IEC 27018:2019:</strong> controles para proteger PII en nubes públicas cuando el proveedor actúa como procesador; <strong>ISO/IEC 27701</strong>: extensión de gestión de privacidad.</li>
+        <li><strong>NIST Privacy Framework</strong> y familia PT/PM de NIST SP 800-53 Rev. 5.</li></ul></div>
+    <div class="callout cr"><div class="ttl"><i class="bi bi-flag-fill"></i> Costa Rica</div>
+      <ul class="mb-0">
+        <li><strong>Ley N.° 8968</strong> consagra el derecho a la <strong>autodeterminación informativa</strong>: consentimiento informado para recolectar y tratar datos, y derechos de <strong>acceso, rectificación, supresión (cancelación) y oposición</strong> sobre los propios datos. Establece protecciones especiales para <strong>datos sensibles</strong> y regula la transferencia a terceros (art. 14).</li>
+        <li>Su <strong>Reglamento</strong> (Decreto N.° 37554-JP) detalla las medidas de seguridad, protocolos de actuación, el deber de informar al titular sobre irregularidades y la figura del encargado o subcontratista.</li>
+        <li>La <strong>PRODHAB</strong> supervisa el cumplimiento, atiende denuncias, puede sancionar y mantiene el registro de bases de datos de distribución comercial.</li>
+        <li><strong>Implicación en la nube:</strong> si usted es el <em>responsable</em>, el contrato con su proveedor debe garantizar seguridad, confidencialidad, subcontratación controlada y condiciones de transferencia. Verifique siempre la redacción vigente y las reformas o proyectos de ley en trámite.</li></ul></div>
+  </section>
+
+  <section class="topic" id="c5-4" data-title="Herramientas de cifrado para la nube">
+    <h3><i class="bi bi-tools ti"></i><span class="sec">5.4</span><span class="tt">Herramientas de cifrado para la seguridad de la nube</span></h3>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Capacidad</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody>
+      <tr><td>Gestión de claves</td><td>AWS KMS</td><td>Azure Key Vault (claves)</td><td>Cloud KMS</td></tr>
+      <tr><td>HSM dedicado</td><td>CloudHSM</td><td>Managed HSM / Dedicated HSM</td><td>Cloud HSM</td></tr>
+      <tr><td>Claves externas</td><td>External Key Store (XKS)</td><td>Key Vault con BYOK/HYOK</td><td>Cloud External Key Manager</td></tr>
+      <tr><td>Secretos</td><td>Secrets Manager / Parameter Store</td><td>Key Vault (secretos)</td><td>Secret Manager</td></tr>
+      <tr><td>Certificados</td><td>AWS Certificate Manager</td><td>Key Vault (certificados) / App Service Certs</td><td>Certificate Manager</td></tr>
+      <tr><td>Descubrimiento de datos sensibles</td><td>Amazon Macie</td><td>Microsoft Purview</td><td>Sensitive Data Protection</td></tr>
+      <tr><td>Computación confidencial</td><td>Nitro Enclaves</td><td>Confidential VMs/Containers</td><td>Confidential VMs / Space</td></tr>
+    </tbody></table></div>
+    <p>Alternativa independiente de la nube: <strong>HashiCorp Vault</strong> (o su derivado de código abierto OpenBao) para secretos y cifrado como servicio en entornos multinube.</p>
+
+    <h4>Ejemplos de configuración</h4>
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs"><li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#h1" type="button">AWS</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#h2" type="button">Azure</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#h3" type="button">Google Cloud</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#h4" type="button">Política «cifrar o denegar»</button></li></ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="h1"><p>Crear una clave simétrica con rotación y cifrar un archivo pequeño:</p>
+<pre><code>aws kms create-key --description "CMK datos clientes" --key-usage ENCRYPT_DECRYPT
+aws kms create-alias --alias-name alias/datos-clientes --target-key-id &lt;KeyId&gt;
+aws kms enable-key-rotation --key-id &lt;KeyId&gt;
+
+aws kms encrypt --key-id alias/datos-clientes \
+  --plaintext fileb://secreto.txt --output text --query CiphertextBlob</code></pre></div>
+        <div class="tab-pane fade" id="h2"><p>Crear un almacén de claves con protección contra borrado y una clave RSA:</p>
+<pre><code>az keyvault create --name kv-corp --resource-group rg-prod \
+  --enable-purge-protection true --enable-rbac-authorization true
+az keyvault key create --vault-name kv-corp --name clave-datos --kty RSA --size 3072</code></pre></div>
+        <div class="tab-pane fade" id="h3"><p>Crear llavero y clave con rotación automática (90 días):</p>
+<pre><code>gcloud kms keyrings create corp --location=us-east1
+gcloud kms keys create datos-clientes --keyring=corp --location=us-east1 \
+  --purpose=encryption --rotation-period=90d \
+  --next-rotation-time=$(date -u -d "+90 days" +%Y-%m-%dT%H:%M:%SZ)</code></pre></div>
+        <div class="tab-pane fade" id="h4"><p>Política de bucket S3 que rechaza conexiones sin TLS y subidas sin cifrado KMS:</p>
+<pre><code>{ "Version": "2012-10-17", "Statement": [
+  { "Sid": "SoloTLS", "Effect": "Deny", "Principal": "*", "Action": "s3:*",
+    "Resource": ["arn:aws:s3:::corp-datos", "arn:aws:s3:::corp-datos/*"],
+    "Condition": { "Bool": { "aws:SecureTransport": "false" } } },
+  { "Sid": "SoloSSEKMS", "Effect": "Deny", "Principal": "*", "Action": "s3:PutObject",
+    "Resource": "arn:aws:s3:::corp-datos/*",
+    "Condition": { "StringNotEquals": { "s3:x-amz-server-side-encryption": "aws:kms" } } } ] }</code></pre></div>
+      </div>
+    </div>
+
+    <div data-sim="checklist">
+      <script type="application/json">{"title":"Lista de verificación: cifrado y gestión de claves","icon":"bi-safe","items":[["Datos en reposo cifrados por defecto en almacenamiento, bases y discos",3],["TLS 1.2 o superior obligatorio; conexiones sin cifrar denegadas",3],["Datos sensibles protegidos con claves administradas por el cliente (CMK)",2],["Rotación automática habilitada en las claves",2],["Separación de funciones: administradores de claves distintos de los usuarios de datos",2],["Alertas sobre DisableKey, ScheduleKeyDeletion y descifrados anómalos",2],["Secretos en un gestor con rotación; ninguno en código ni variables en claro",3],["Respaldos cifrados e inmutables en una cuenta separada",2],["Plan de agilidad criptográfica / inventario de algoritmos (incluye evaluación poscuántica)",1]]}</script>
+    </div>
+
+    <div class="callout tip"><div class="ttl"><i class="bi bi-lightbulb"></i> Regla práctica</div><p>El cifrado protege <strong>contra quien no tiene acceso a la clave</strong>. Si un atacante asume un rol con permiso <code>kms:Decrypt</code>, verá los datos en claro. Por eso el cifrado y el IAM del Capítulo 4 se diseñan <strong>juntos</strong>: la política de la clave es tan importante como la de los datos.</p></div>
+
+    <div class="quiz" data-quiz="c5"></div>
+  </section>
+  </div>
+</section>
+
+<div id="pager"></div>
+<footer class="bk">Seguridad en la Nube · Libro digital interactivo · Contenido educativo: valide normas, artículos legales y servicios de proveedores con las fuentes oficiales vigentes.</footer>
+</div></main>
+<template id="case-capone">
+      <p><strong>Qué ocurrió.</strong> En 2019, Capital One informó que una persona accedió sin autorización a información de aproximadamente 100 millones de personas en EE. UU. y 6 millones en Canadá (Capital One, 2019).</p>
+      <p><strong>Cómo.</strong> Un <em>firewall</em> de aplicaciones web mal configurado permitió una <strong>SSRF</strong> que consultó el servicio de metadatos y obtuvo credenciales temporales de un rol con permisos amplios sobre almacenamiento. Con ellas se listaron y copiaron buckets de S3.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Mínimo privilegio: el rol de un WAF no necesitaba leer cientos de buckets.</li><li>IMDSv2 y filtros de salida contra SSRF.</li><li>Alertas sobre uso anómalo de credenciales y sobre grandes lecturas de objetos.</li><li>Gestión de configuraciones y pruebas de seguridad continuas.</li></ul>
+      <p><strong>Responsabilidad:</strong> fue un fallo de configuración del <em>cliente</em>, no de la infraestructura de AWS; ilustra con claridad el modelo de responsabilidad compartida (Capítulo 3). La autoridad bancaria estadounidense (OCC) impuso posteriormente una sanción multimillonaria a la entidad.</p>
+    </template>
+<template id="case-codespaces">
+      <p><strong>Qué ocurrió.</strong> En junio de 2014, la empresa de alojamiento de repositorios <em>Code Spaces</em> sufrió un ataque contra su panel de control en AWS. El atacante exigió dinero y, al intentar la empresa recuperar el control, <strong>borró datos, respaldos y recursos</strong>.</p>
+      <p><strong>Resultado.</strong> La empresa cesó sus operaciones: ilustró que los respaldos almacenados en la <em>misma cuenta</em> y bajo las mismas credenciales no protegen ante un atacante con privilegios administrativos.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>MFA en todas las cuentas privilegiadas, y cuenta raíz sin uso cotidiano.</li><li>Respaldos en cuenta separada, con inmutabilidad (Object Lock) y credenciales distintas.</li><li>Separación de funciones y alertas ante eliminaciones masivas.</li></ul>
+    </template>
+<template id="case-uber">
+      <p><strong>Qué ocurrió.</strong> En 2016 atacantes accedieron a un repositorio privado de código donde se habían incluido <strong>credenciales de AWS</strong>, y con ellas a datos de usuarios y conductores almacenados en la nube. El caso se hizo público en 2017 y destacó por la gestión del incidente (pago a los atacantes y ocultamiento inicial).</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Nunca guardar secretos en el código: usar gestores de secretos y roles temporales.</li><li>Escaneo de secretos en repositorios y en el historial.</li><li>Notificación de incidentes conforme a la ley: ocultar una brecha agrava la responsabilidad.</li></ul>
+    </template>
+<template id="case-snowflake">
+      <p><strong>Qué ocurrió.</strong> En 2024, el grupo identificado por Mandiant como UNC5537 accedió a instancias de clientes de Snowflake usando <strong>credenciales previamente robadas mediante malware de tipo <em>infostealer</em></strong>. Las cuentas afectadas <strong>no tenían autenticación multifactor</strong> ni restricciones de red (Mandiant, 2024).</p>
+      <p><strong>Aprendizaje.</strong> La plataforma del proveedor no fue vulnerada: el fallo estuvo en la gestión de identidades del cliente. Es un ejemplo de <em>SaaS</em> donde la identidad es siempre responsabilidad del cliente.</p>
+      <ul><li>MFA obligatorio y políticas de red (listas de IP permitidas).</li><li>Rotación de credenciales expuestas y detección de inicios de sesión anómalos.</li><li>Protección de los equipos que acceden (anti-infostealer, [[EDR|Endpoint Detection and Response|Detección y Respuesta en Endpoints]]).</li></ul>
+    </template>
+<template id="case-storm">
+      <p><strong>Qué ocurrió.</strong> En 2023 un actor de amenazas, conocido como Storm-0558, falsificó tokens de autenticación usando una clave de firma robada del proveedor, y accedió a buzones de correo en Exchange Online de unas decenas de organizaciones, incluidas agencias gubernamentales. La detección vino de <strong>registros avanzados que los clientes habían habilitado</strong>.</p>
+      <p><strong>Importancia.</strong> El <em>Cyber Safety Review Board</em> de EE. UU. concluyó que el incidente era evitable y criticó la cultura de seguridad del proveedor (Cyber Safety Review Board, 2024). Demuestra que el <strong>proveedor también puede fallar</strong>, y que el cliente debe: (1) exigir transparencia, (2) habilitar registros detallados y (3) tener planes de contingencia.</p>
+    </template>
+<template id="case-log4shell">
+      <p><strong>Qué ocurrió.</strong> En diciembre de 2021 se divulgó <strong>CVE-2021-44228 (Log4Shell)</strong>, una vulnerabilidad de ejecución remota de código en la biblioteca Java Log4j, con puntuación CVSS máxima (10.0). Miles de aplicaciones desplegadas en VM y contenedores en la nube quedaron expuestas.</p>
+      <p><strong>¿De quién fue la responsabilidad?</strong> En IaaS y CaaS, <strong>el cliente</strong> era dueño de las aplicaciones y de las dependencias; los proveedores publicaron mitigaciones (reglas de WAF, parches en servicios gestionados), pero cada cliente debía inventariar y actualizar sus cargas. En servicios totalmente gestionados, el proveedor aplicó los parches.</p>
+      <ul><li>Mantener inventario de software y dependencias (SBOM).</li><li>Proceso de parcheo urgente con ventanas definidas.</li><li>Reglas de WAF y segmentación como control compensatorio.</li></ul>
+    </template>
+<template id="case-chaosdb">
+      <p><strong>Qué ocurrió.</strong> En agosto de 2021 investigadores de seguridad revelaron que una función de cuadernos Jupyter en Azure Cosmos DB podía permitir a un atacante obtener las claves primarias de bases de datos de <em>otros</em> clientes. Microsoft corrigió la vulnerabilidad y notificó a los clientes potencialmente afectados recomendándoles <strong>regenerar sus claves</strong>.</p>
+      <p><strong>Lección de responsabilidad compartida.</strong> La causa estaba <strong>del lado del proveedor</strong>, pero la mitigación final (rotar claves, revisar registros de acceso) estaba <strong>del lado del cliente</strong>. Por eso importan: claves rotables, registros activados, autenticación basada en identidad (en lugar de claves compartidas) y canales de notificación de seguridad del proveedor.</p>
+    </template>
+<template id="case-uber2022"><p><strong>Qué ocurrió.</strong> En septiembre de 2022 un atacante obtuvo las credenciales de un contratista de Uber (probablemente robadas con malware y vendidas) y, al toparse con MFA, <strong>envió repetidas notificaciones de aprobación</strong> hasta que el contratista aceptó una. Con acceso a la red interna encontró credenciales privilegiadas en scripts y accedió a varios sistemas (Uber, 2022).</p><p><strong>Lecciones:</strong></p><ul><li>MFA por notificación simple es débil: exigir coincidencia de número o FIDO2.</li><li>Nunca dejar secretos en scripts compartidos; usar gestor de secretos.</li><li>Segmentar y aplicar mínimo privilegio a contratistas.</li></ul></template>
+<template id="case-goldensaml"><p><strong>Qué ocurrió.</strong> En la campaña contra SolarWinds (2020), los atacantes, tras comprometer servidores de federación locales, obtuvieron material criptográfico para <strong>forjar aserciones SAML</strong> (técnica llamada «Golden SAML») y acceder a recursos en la nube como cualquier usuario, sin pasar por contraseña ni MFA (CISA, 2020).</p><p><strong>Lección:</strong> el IdP y sus claves de firma son activos de máxima criticidad («nivel 0»). Hay que aislarlos, monitorearlos, rotar claves de firma y vigilar la creación de federaciones o certificados nuevos.</p></template>
+<template id="case-sastoken"><p><strong>Qué ocurrió.</strong> En 2023 investigadores de Wiz descubrieron que un repositorio público de investigación de IA de Microsoft incluía un enlace <strong>SAS</strong> ([[SAS|Shared Access Signature|Firma de Acceso Compartido]]) de Azure Storage configurado con permisos excesivos (control total, no solo lectura), sin expiración razonable y sobre toda la cuenta de almacenamiento. Expuso decenas de terabytes de datos internos, incluidas copias de seguridad de equipos y secretos (Wiz, 2023). Microsoft revocó el enlace tras ser notificada.</p><p><strong>Lecciones:</strong></p><ul><li>Los tokens de acceso compartido deben tener el <strong>mínimo alcance, permisos y vida útil</strong>.</li><li>Preferir identidades y roles frente a tokens portables; usar políticas de acceso almacenadas para poder revocarlos.</li><li>Inventariar y monitorear los enlaces emitidos; escanear repositorios en busca de secretos.</li></ul></template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="toc.js"></script>
+<script src="glossary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

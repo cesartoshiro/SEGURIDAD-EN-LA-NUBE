@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 2 · Modelos de servicio en la nube y arquitecturas — Seguridad en la Nube</title>
+<meta name="description" content="Libro interactivo de Seguridad en la Nube (Cloud Security): fundamentos, modelos, responsabilidad compartida, IAM, cifrado, monitoreo y cumplimiento con enfoque AWS, Azure, GCP y Costa Rica.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="styles.css" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322d3ee'/%3E%3Cpath d='M20 42a9 9 0 0 1 1-18 12 12 0 0 1 23 3 7 7 0 0 1-1 15z' fill='%23041019'/%3E%3C/svg%3E">
+</head>
+<body data-page="cap2">
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<div id="readProgress"><i></i></div>
+
+<aside id="sidebar" aria-label="Índice del libro">
+  <a class="sb-brand" href="index.html" style="text-decoration:none">
+    <div class="logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>
+    <div><h1>SEGURIDAD EN LA NUBE</h1><small>cloud-security // libro interactivo</small></div>
+  </a>
+  <div class="sb-global"><div class="d-flex justify-content-between"><span>PROGRESO GLOBAL</span><b id="globalPct">0%</b></div><div class="bar"><i id="globalBar"></i></div></div>
+  <nav id="toc"></nav>
+  <div class="p-3 border-top" style="border-color:var(--line)!important;display:flex;gap:.5rem">
+    <a class="tb-btn" href="index.html" title="Inicio"><i class="bi bi-house-door"></i></a>
+    <button class="tb-btn flex-fill" id="btnGloss" data-bs-toggle="offcanvas" data-bs-target="#glossary"><i class="bi bi-book-half"></i> Glosario</button>
+    <button class="tb-btn" id="btnReset" title="Reiniciar progreso"><i class="bi bi-arrow-counterclockwise"></i></button>
+  </div>
+</aside>
+
+<header id="topbar">
+  <button class="tb-btn d-lg-none" id="btnMenu" aria-label="Menú"><i class="bi bi-list"></i></button>
+  <div class="crumb" id="crumb"><b>Seguridad en la Nube</b> · Libro interactivo</div>
+  <button class="tb-btn d-none d-md-inline-block" onclick="window.print()" title="Imprimir / PDF"><i class="bi bi-printer"></i></button>
+  <button class="tb-btn" id="btnMute" title="Silenciar efectos de sonido"></button>
+</header>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="glossary">
+  <div class="offcanvas-header"><h5 class="offcanvas-title">Glosario de siglas (<span id="glossCount">0</span>)</h5><button class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+  <div class="offcanvas-body"><input id="glossSearch" class="form-control mb-3" placeholder="Buscar sigla o término…"><div id="glossList"></div></div>
+</div>
+
+<div class="modal fade" id="caseModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-exclamation-octagon-fill text-warning"></i> <span id="caseTitle">Caso real</span></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="caseBody"></div>
+</div></div></div>
+
+<div id="toasts" style="position:fixed;right:1rem;bottom:1rem;z-index:2000;max-width:340px"></div>
+
+<main><div class="wrap" id="book">
+
+<!-- ===================== CAPÍTULO 2 ===================== -->
+<section class="chapter" id="cap2" data-n="2" data-title="Modelos de servicio en la nube y arquitecturas">
+  <header class="chapter-hero">
+    <div class="hero-orb"><i class="bi bi-boxes"></i><span class="ring"></span><span class="ring r2"></span></div><div class="bgnum">2</div>
+    <div class="num">Capítulo 2</div>
+    <h2>Modelos de servicio en la nube y arquitecturas</h2>
+    <ul class="objectives">
+      <li>Distinguir IaaS, PaaS, SaaS y sus variantes (FaaS, CaaS, DBaaS) y los riesgos de cada una.</li>
+      <li>Comparar los modelos de implementación: pública, privada, comunitaria, híbrida y multinube.</li>
+      <li>Describir la arquitectura de la nube y sus componentes, y dibujar una arquitectura de referencia segura.</li>
+    </ul>
+    <div class="audio-slot"></div>
+  </header>
+  <div class="chapter-body">
+
+  <!-- 2.1 -->
+  <section class="topic" id="c2-1" data-title="Tipos de modelos de servicio">
+    <h3><i class="bi bi-layers ti"></i><span class="sec">2.1</span><span class="tt">Tipos de modelos de servicios en la nube</span></h3>
+    <p>Un <strong>modelo de servicio</strong> describe <em>qué parte de la pila tecnológica entrega el proveedor ya construida</em> y cuál debe construir el cliente. Cuanto más arriba en la pila, menos trabajo —y menos control— para el cliente. Esta decisión determina, como veremos en el Capítulo 3, <strong>qué debe proteger usted</strong>.</p>
+
+    <div class="callout fund"><div class="ttl"><i class="bi bi-lightbulb"></i> Fundamento previo necesario · La pila tecnológica</div>
+      <p>Toda aplicación se apoya en capas: <strong>(1)</strong> instalaciones físicas, <strong>(2)</strong> hardware (servidores, discos, red), <strong>(3)</strong> virtualización, <strong>(4)</strong> sistema operativo, <strong>(5)</strong> middleware y <em>runtime</em> (por ejemplo, el intérprete de un lenguaje o un servidor de aplicaciones), <strong>(6)</strong> la aplicación y <strong>(7)</strong> los datos. Los modelos de servicio simplemente trazan una línea: «de aquí hacia abajo lo gestiona el proveedor».</p></div>
+
+    <h4>Los tres modelos clásicos (NIST SP 800-145)</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-hdd-rack ic"></i><h6>IaaS</h6><p>[[IaaS|Infrastructure as a Service|Infraestructura como Servicio]]: cómputo, red y almacenamiento virtualizados.</p><div class="more"><strong>Ejemplos:</strong> Amazon EC2, Azure Virtual Machines, Google Compute Engine. <strong>Cliente gestiona:</strong> SO, parches, middleware, aplicaciones, datos, reglas de red. <strong>Ideal para:</strong> migraciones <em>lift-and-shift</em>, cargas a medida, laboratorios.</div></div>
+      <div class="icard"><i class="bi bi-layers ic" style="color:var(--green)"></i><h6>PaaS</h6><p>[[PaaS|Platform as a Service|Plataforma como Servicio]]: plataforma para desplegar código sin gestionar servidores.</p><div class="more"><strong>Ejemplos:</strong> AWS Elastic Beanstalk, Azure App Service, Google App Engine; bases de datos gestionadas (RDS, Azure SQL, Cloud SQL). <strong>Cliente gestiona:</strong> aplicación, datos, configuración e identidades.</div></div>
+      <div class="icard"><i class="bi bi-window-stack ic" style="color:var(--amber)"></i><h6>SaaS</h6><p>[[SaaS|Software as a Service|Software como Servicio]]: aplicación completa lista para usar.</p><div class="more"><strong>Ejemplos:</strong> Microsoft 365, Google Workspace, Salesforce, Slack. <strong>Cliente gestiona:</strong> usuarios, accesos, datos, configuración y dispositivos.</div></div>
+    </div>
+
+    <h4>Variantes modernas</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Sigla</th><th>Significado</th><th>Ejemplos</th><th>Idea clave de seguridad</th></tr></thead><tbody>
+      <tr><td>[[FaaS|Function as a Service|Función como Servicio]]</td><td>Ejecutar funciones por evento (<em>serverless</em>).</td><td>AWS Lambda, Azure Functions, Cloud Functions</td><td>El permiso de cada función es la superficie de ataque.</td></tr>
+      <tr><td>[[CaaS|Container as a Service|Contenedores como Servicio]]</td><td>Orquestación de contenedores gestionada.</td><td>Amazon EKS/ECS, AKS, GKE</td><td>Seguridad de imágenes, privilegios y red entre contenedores.</td></tr>
+      <tr><td>[[DBaaS|Database as a Service|Base de Datos como Servicio]]</td><td>Bases de datos operadas por el proveedor.</td><td>RDS, Aurora, Azure SQL, Cloud SQL, DynamoDB</td><td>El cliente protege acceso, cifrado y exposición de red.</td></tr>
+      <tr><td>[[XaaS|Anything as a Service|Todo como Servicio]]</td><td>Cualquier capacidad ofrecida como servicio.</td><td>Seguridad como servicio, IA como servicio, backup como servicio</td><td>Cada servicio de tercero amplía la cadena de suministro.</td></tr>
+    </tbody></table></div>
+
+    <h4>Una analogía: la pizza como servicio</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Pizza</th><th>Equivale a</th><th>Usted pone…</th></tr></thead><tbody>
+      <tr><td>Hecha en casa</td><td>On-premises</td><td>Todo: ingredientes, horno, mesa, bebida.</td></tr>
+      <tr><td>Pizza para hornear</td><td>IaaS</td><td>Horno, mesa y bebida; el proveedor da la base.</td></tr>
+      <tr><td>A domicilio</td><td>PaaS</td><td>Mesa y bebida; la cocina es del proveedor.</td></tr>
+      <tr><td>Restaurante</td><td>SaaS</td><td>Solo su apetito: elige qué comer y con quién.</td></tr>
+    </tbody></table></div>
+    <p>Incluso en el restaurante usted decide a quién invita y qué comparte: <strong>en SaaS conserva la responsabilidad sobre usuarios y datos</strong>.</p>
+
+    <h4>¿Qué modelo elegir? Un árbol de decisión</h4>
+<pre class="mermaid">flowchart TD
+  A["¿Qué necesita?"] --> B{"¿Necesita control del sistema operativo?"}
+  B -->|Sí| IAAS["IaaS: máquinas virtuales"]
+  B -->|No| C{"¿Va a desarrollar su propia aplicación?"}
+  C -->|No| SAAS["SaaS: usar una aplicación existente"]
+  C -->|Sí| D{"¿Carga por eventos, efímera?"}
+  D -->|Sí| FAAS["FaaS: funciones serverless"]
+  D -->|No| E{"¿Usa contenedores?"}
+  E -->|Sí| CAAS["CaaS: Kubernetes o contenedores gestionados"]
+  E -->|No| PAAS["PaaS: plataforma de aplicaciones"]</pre>
+
+    <div class="callout fund"><div class="ttl"><i class="bi bi-lightbulb"></i> Fundamento previo necesario · Máquina virtual, contenedor y función</div>
+      <div class="tbl-wrap mb-0"><table class="t"><thead><tr><th></th><th>Máquina virtual</th><th>Contenedor</th><th>Función serverless</th></tr></thead><tbody>
+        <tr><td><strong>Aísla mediante</strong></td><td>Hipervisor (SO completo propio)</td><td>Aislamiento del SO compartido (<em>namespaces</em>, <em>cgroups</em>)</td><td>Entorno gestionado por el proveedor</td></tr>
+        <tr><td><strong>Arranque</strong></td><td>Minutos</td><td>Segundos</td><td>Milisegundos</td></tr>
+        <tr><td><strong>Quién parchea el SO</strong></td><td>Cliente</td><td>Cliente (imagen base) / proveedor (nodos gestionados)</td><td>Proveedor</td></tr>
+        <tr><td><strong>Aislamiento</strong></td><td>Fuerte</td><td>Medio (comparte kernel)</td><td>Fuerte (el proveedor lo gestiona)</td></tr>
+      </tbody></table></div></div>
+
+    <h4>Riesgos y controles por modelo</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Modelo</th><th>Riesgos principales</th><th>Controles clave</th></tr></thead><tbody>
+      <tr><td><strong>IaaS</strong></td><td>SO sin parches; puertos abiertos ([[SSH|Secure Shell|Intérprete de Órdenes Seguro]] y [[RDP|Remote Desktop Protocol|Protocolo de Escritorio Remoto]]); claves expuestas; imágenes de origen dudoso.</td><td>Imágenes endurecidas, gestor de parches, acceso sin puertos de administración abiertos, IMDSv2, EDR.</td></tr>
+      <tr><td><strong>CaaS</strong></td><td>Imágenes vulnerables, contenedores privilegiados, red plana entre pods, secretos en imagen.</td><td>Escaneo de imágenes, políticas de admisión, <em>network policies</em>, identidades por carga de trabajo.</td></tr>
+      <tr><td><strong>PaaS</strong></td><td>Servicios con acceso público por defecto, cadenas de conexión con credenciales, configuración débil.</td><td>Endpoints privados, identidades administradas, cifrado, registros de diagnóstico.</td></tr>
+      <tr><td><strong>FaaS</strong></td><td>Permisos excesivos, inyección vía eventos, dependencias vulnerables, secretos en variables.</td><td>Un rol mínimo por función, validación de entrada, escaneo de dependencias, límites de concurrencia.</td></tr>
+      <tr><td><strong>SaaS</strong></td><td>Cuentas comprometidas, compartición excesiva, aplicaciones OAuth de terceros, fuga de datos.</td><td>SSO y MFA, CASB, [[DLP|Data Loss Prevention|Prevención de Pérdida de Datos]], revisión de integraciones, retención y registros.</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <!-- 2.2 -->
+  <section class="topic" id="c2-2" data-title="Modelos de implementación">
+    <h3><i class="bi bi-hdd-network ti"></i><span class="sec">2.2</span><span class="tt">Modelos de implementación en la nube</span></h3>
+    <p>El <strong>modelo de implementación</strong> responde a otra pregunta: <em>¿quién usa la infraestructura y quién la controla?</em> NIST define cuatro; la práctica añade otros dos.</p>
+
+    <div class="tabs-wrap">
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#d1" type="button">Pública</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#d2" type="button">Privada</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#d3" type="button">Comunitaria</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#d4" type="button">Híbrida</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#d5" type="button">Multinube</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#d6" type="button">Soberana / borde</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="d1"><p><strong>Nube pública.</strong> Infraestructura propiedad de un proveedor y ofrecida al público en general (AWS, Azure, GCP). <strong>Ventajas:</strong> escala, velocidad, costo variable. <strong>Riesgos:</strong> multiinquilinato, exposición a Internet por defecto en algunos servicios, jurisdicción de los datos, dependencia del proveedor. <strong>Seguridad:</strong> máxima importancia de IAM, cifrado y configuración.</p></div>
+        <div class="tab-pane fade" id="d2"><p><strong>Nube privada.</strong> Infraestructura dedicada a una sola organización, en sus instalaciones o alojada por un tercero (p. ej., con OpenStack, VMware o servicios como AWS Outposts). <strong>Ventajas:</strong> control total, cumplimiento más sencillo de requisitos estrictos. <strong>Riesgos:</strong> costo y complejidad, menor elasticidad, y <em>usted</em> asume más controles físicos y de plataforma.</p></div>
+        <div class="tab-pane fade" id="d3"><p><strong>Nube comunitaria.</strong> Infraestructura compartida por un grupo de organizaciones con intereses comunes (por ejemplo, instituciones del mismo sector o del gobierno). <strong>Seguridad:</strong> gobierno compartido de políticas y confianza entre miembros; útil cuando varias entidades públicas necesitan los mismos requisitos regulatorios.</p></div>
+        <div class="tab-pane fade" id="d4"><p><strong>Nube híbrida.</strong> Combinación de dos o más infraestructuras (por ejemplo, centro de datos propio + nube pública) integradas mediante tecnología que permite portabilidad de datos y aplicaciones. <strong>Seguridad:</strong> la conexión entre entornos ([[VPN|Virtual Private Network|Red Privada Virtual]] o enlace dedicado) y la coherencia de políticas (identidad única, registros unificados) son los puntos críticos. <strong>Herramientas:</strong> AWS Outposts, Azure Arc, Google Anthos / Distributed Cloud.</p></div>
+        <div class="tab-pane fade" id="d5"><p><strong>Multinube.</strong> Uso deliberado de varios proveedores públicos, para resiliencia, mejores servicios o evitar dependencia. <strong>Riesgos:</strong> mayor superficie, habilidades duplicadas, políticas inconsistentes. <strong>Buena práctica:</strong> capa común de identidad federada, gobierno con IaC multiplataforma y monitoreo centralizado (CNAPP/SIEM).</p></div>
+        <div class="tab-pane fade" id="d6"><p><strong>Nube soberana y computación en el borde.</strong> La <em>nube soberana</em> garantiza que datos y operación permanezcan bajo una jurisdicción y control específicos. La <em>computación en el borde</em> (<em>edge</em>) procesa datos cerca de donde se generan (tiendas, plantas, vehículos), con dispositivos físicamente expuestos que exigen cifrado, arranque seguro y gestión remota robusta.</p></div>
+      </div>
+    </div>
+
+    <h4>Comparación</h4>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Criterio</th><th>Pública</th><th>Privada</th><th>Híbrida</th><th>Multinube</th></tr></thead><tbody>
+      <tr><td>Control</td><td>Medio</td><td>Alto</td><td>Variable</td><td>Variable</td></tr>
+      <tr><td>Elasticidad</td><td>Muy alta</td><td>Limitada</td><td>Alta (en la parte pública)</td><td>Muy alta</td></tr>
+      <tr><td>Costo inicial</td><td>Bajo</td><td>Alto</td><td>Medio</td><td>Medio</td></tr>
+      <tr><td>Complejidad de seguridad</td><td>Media</td><td>Media (en su perímetro)</td><td>Alta</td><td>Muy alta</td></tr>
+      <tr><td>Residencia de datos</td><td>Según región</td><td>Total</td><td>Flexible</td><td>Según cada proveedor</td></tr>
+    </tbody></table></div>
+
+    <h4>Seguridad de la conectividad híbrida</h4>
+<pre class="mermaid">flowchart LR
+  subgraph ONP["Centro de datos propio"]
+    FW["Firewall perimetral"] --- LAN["Red interna y servidores heredados"]
+  end
+  subgraph CLD["Nube pública: VPC / VNet"]
+    GW["Puerta de enlace privada"] --- APP["Aplicaciones en subredes privadas"]
+  end
+  FW <-->|"VPN cifrada IPsec"| GW
+  FW <-.->|"Enlace dedicado: Direct Connect, ExpressRoute, Interconnect"| GW
+  IDP["Identidad federada única"] -.-> LAN
+  IDP -.-> APP</pre>
+    <p>Dos opciones habituales: una VPN cifrada sobre Internet (rápida de implantar, ancho de banda y latencia variables) o un <strong>enlace dedicado</strong> (AWS Direct Connect, Azure ExpressRoute, Google Cloud Interconnect), con mejor desempeño y menos exposición, aunque no cifra por defecto: para datos sensibles conviene añadir cifrado de capa 2 o IPsec sobre el enlace.</p>
+
+    <div data-sim="deploy"></div>
+
+    <div class="callout cr"><div class="ttl"><i class="bi bi-flag-fill"></i> Costa Rica · soberanía y residencia</div>
+      <p>La Ley N.° 8968 regula la <strong>transferencia de datos personales</strong> a terceros y, por extensión, su tratamiento fuera del país: exige consentimiento informado del titular y condiciones específicas (art. 14, verifique el texto vigente). Para entidades supervisadas por la <strong>SUGEF</strong>, el reglamento de gestión de tecnología de información (Acuerdo SUGEF 14-17) obliga a gestionar los riesgos de servicios de TI contratados con terceros, lo que incluye la computación en la nube. Estos requisitos influyen directamente en elegir una nube pública, híbrida o local.</p></div>
+  </section>
+
+  <!-- 2.3 -->
+  <section class="topic" id="c2-3" data-title="Arquitectura de la nube y sus componentes">
+    <h3><i class="bi bi-bricks ti"></i><span class="sec">2.3</span><span class="tt">Arquitectura de la nube y sus componentes</span></h3>
+    <p>Las herramientas con que se administra una arquitectura son la consola web, la [[CLI|Command-Line Interface|Interfaz de Línea de Comandos]] y los [[SDK|Software Development Kit|Kit de Desarrollo de Software]]. La arquitectura de la nube puede describirse desde dos perspectivas complementarias: la <strong>del proveedor</strong> (cómo construye su plataforma) y la <strong>del cliente</strong> (cómo diseña sus propios sistemas sobre ella). La norma ISO/IEC 17789 y NIST SP 500-292 ofrecen arquitecturas de referencia con <em>actores</em> (consumidor, proveedor, auditor, intermediario, portador) y <em>capas</em> (física, abstracción de recursos y control, servicios) (Liu et al., 2011).</p>
+
+    <h4>Capas del proveedor</h4>
+    <figure class="fig">
+      <svg viewBox="0 0 760 330" role="img" aria-label="Capas de la arquitectura del proveedor cloud">
+        <g class="svg-t" text-anchor="middle">
+          <rect x="30" y="20" width="700" height="48" rx="10" fill="rgba(167,139,250,.14)" stroke="#a78bfa"/><text x="380" y="50" class="svg-h">Portal, CLI, SDK y APIs · Facturación · Catálogo de servicios</text>
+          <rect x="30" y="76" width="700" height="48" rx="10" fill="rgba(52,211,153,.12)" stroke="#34d399"/><text x="380" y="106" class="svg-h">Servicios: cómputo · almacenamiento · bases de datos · red · IA · seguridad</text>
+          <rect x="30" y="132" width="700" height="48" rx="10" fill="rgba(34,211,238,.12)" stroke="#22d3ee"/><text x="380" y="162" class="svg-h">Plano de control: orquestación · IAM · registro y auditoría · medición</text>
+          <rect x="30" y="188" width="700" height="48" rx="10" fill="rgba(59,130,246,.14)" stroke="#3b82f6"/><text x="380" y="218" class="svg-h">Abstracción de recursos: hipervisor · virtualización de red y almacenamiento</text>
+          <rect x="30" y="244" width="700" height="48" rx="10" fill="rgba(251,191,36,.12)" stroke="#fbbf24"/><text x="380" y="274" class="svg-h">Física: servidores · discos · red · energía · enfriamiento · seguridad física</text>
+        </g>
+        <path d="M14 290V30" stroke="#8a9bbb" marker-end="url(#ar)" stroke-width="1.5"/>
+        <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 8L4 0l4 8z" fill="#8a9bbb"/></marker></defs>
+        <text x="380" y="320" class="svg-t" text-anchor="middle" fill="#8a9bbb">Más abstracción hacia arriba · más control de bajo nivel hacia abajo</text>
+      </svg>
+      <figcaption>Fig. 2.1 — Capas de una plataforma cloud (síntesis de ISO/IEC 17789 y NIST SP 500-292).</figcaption>
+    </figure>
+
+    <h4>Componentes que usted combinará como cliente</h4>
+    <div class="accordion" id="acc23">
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#k1">Red virtual: VPC / VNet, subredes y enrutamiento</button></h2>
+        <div id="k1" class="accordion-collapse collapse show" data-bs-parent="#acc23"><div class="accordion-body">
+          <div class="callout fund"><div class="ttl"><i class="bi bi-lightbulb"></i> Fundamento previo necesario · CIDR y subredes</div>
+            <p>Una red IP se escribe con notación [[CIDR|Classless Inter-Domain Routing|Enrutamiento Inter-Dominio sin Clases]]: <code>10.0.0.0/16</code> significa que los primeros 16 bits identifican la red y los 16 restantes los equipos (65 536 direcciones). Una <strong>subred</strong> divide ese espacio (por ejemplo, <code>10.0.1.0/24</code> = 256 direcciones). Las direcciones privadas ([[RFC|Request for Comments|Solicitud de Comentarios]] 1918) <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> y <code>192.168.0.0/16</code> no se enrutan en Internet. Segmentar bien la red limita el movimiento lateral de un atacante.</p></div>
+          <p>Una <strong>VPC / VNet</strong> es su red privada lógica dentro de la nube. Se divide en <strong>subredes públicas</strong> (con ruta a una puerta de enlace de Internet) y <strong>privadas</strong> (sin ruta directa). Para que los recursos privados salgan a Internet (actualizaciones) se usa <strong>[[NAT|Network Address Translation|Traducción de Direcciones de Red]]</strong>, que permite conexiones salientes pero no entrantes.</p>
+          <ul><li><strong>Grupos de seguridad</strong> (<em>Security Groups</em> en AWS; <em>Network Security Groups</em> en Azure; reglas de firewall en GCP): cortafuegos <em>con estado</em> asociados a instancias o interfaces.</li><li><strong>[[NACL|Network Access Control List|Lista de Control de Acceso a la Red]]</strong>: filtros <em>sin estado</em> a nivel de subred (AWS), que permiten reglas de denegación explícita.</li><li><strong>Endpoints privados</strong> (AWS PrivateLink, Azure Private Link, Private Service Connect): acceden a servicios del proveedor sin pasar por Internet.</li></ul>
+          <div class="tbl-wrap"><table class="t"><thead><tr><th></th><th>Security Group</th><th>NACL</th></tr></thead><tbody><tr><td>Nivel</td><td>Instancia / interfaz</td><td>Subred</td></tr><tr><td>Estado</td><td>Con estado (la respuesta se permite sola)</td><td>Sin estado (hay que permitir ida y vuelta)</td></tr><tr><td>Reglas</td><td>Solo permitir</td><td>Permitir y denegar, evaluadas en orden</td></tr></tbody></table></div>
+        </div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#k2">Cómputo: VM, contenedores y funciones</button></h2>
+        <div id="k2" class="accordion-collapse collapse" data-bs-parent="#acc23"><div class="accordion-body">
+          <p>Máquinas virtuales (imágenes o [[AMI|Amazon Machine Image|Imagen de Máquina de Amazon]], tamaño, grupos de autoescalado), contenedores orquestados (Kubernetes) y funciones por evento. Principio de arquitectura: <strong>tratar el cómputo como ganado, no como mascotas</strong> (<em>cattle, not pets</em>): reemplazable, sin acceso interactivo, definido como código y recreado ante cambios o compromiso.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#k3">Almacenamiento: objetos, bloques y archivos</button></h2>
+        <div id="k3" class="accordion-collapse collapse" data-bs-parent="#acc23"><div class="accordion-body">
+          <div class="tbl-wrap"><table class="t"><thead><tr><th>Tipo</th><th>Uso</th><th>Ejemplos</th><th>Seguridad esencial</th></tr></thead><tbody>
+            <tr><td>Objetos</td><td>Archivos, respaldos, <em>data lakes</em></td><td>S3, Blob, Cloud Storage</td><td>Bloqueo de acceso público, políticas, versionado, cifrado, registro de acceso</td></tr>
+            <tr><td>Bloques</td><td>Discos de VM y bases de datos</td><td>[[EBS|Elastic Block Store|Almacén de Bloques Elástico]], Managed Disks, Persistent Disk</td><td>Cifrado de volúmenes, control de instantáneas</td></tr>
+            <tr><td>Archivos</td><td>Sistemas compartidos NFS/SMB</td><td>EFS, Azure Files, Filestore</td><td>Control de montaje, cifrado, red privada</td></tr></tbody></table></div></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#k4">Balanceo, entrega y protección de borde</button></h2>
+        <div id="k4" class="accordion-collapse collapse" data-bs-parent="#acc23"><div class="accordion-body">
+          <p>Balanceadores de carga (por ejemplo, [[ALB|Application Load Balancer|Balanceador de Carga de Aplicaciones]]) reparten tráfico y terminan TLS; el CDN acerca y protege el contenido; el WAF filtra ataques web; la protección anti-DDoS absorbe ataques volumétricos. Son la primera línea de defensa de aplicaciones expuestas.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#k5">Identidad, claves y secretos</button></h2>
+        <div id="k5" class="accordion-collapse collapse" data-bs-parent="#acc23"><div class="accordion-body">
+          <p>IAM define quién accede a qué. KMS y [[HSM|Hardware Security Module|Módulo de Seguridad de Hardware]] gestionan claves de cifrado. Los gestores de secretos (AWS Secrets Manager, Azure Key Vault, Secret Manager de GCP) custodian contraseñas y tokens. Se estudian en los Capítulos 4 y 5.</p></div></div></div>
+      <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse" data-bs-target="#k6">Observabilidad y automatización</button></h2>
+        <div id="k6" class="accordion-collapse collapse" data-bs-parent="#acc23"><div class="accordion-body">
+          <p>Registros de auditoría, métricas, trazas y alertas (CloudTrail/CloudWatch, Azure Monitor, Cloud Logging). Automatización con IaC y tuberías de [[CI/CD|Continuous Integration / Continuous Delivery|Integración Continua / Entrega Continua]]. Las tuberías de despliegue son un objetivo privilegiado: quien las controla puede desplegar código arbitrario en producción.</p></div></div></div>
+    </div>
+
+    <h4>Arquitectura de referencia segura de tres capas</h4>
+    <figure class="fig">
+      <svg viewBox="0 0 860 440" role="img" aria-label="Arquitectura de tres capas segura en una VPC con subredes públicas y privadas">
+        <defs><marker id="a2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5 0 9z" fill="#22d3ee"/></marker></defs>
+        <g class="svg-t" text-anchor="middle">
+          <rect x="10" y="10" width="110" height="60" rx="10" fill="#0e1627" stroke="#8a9bbb"/><text x="65" y="36" class="svg-h">Usuarios</text><text x="65" y="54">Internet</text>
+          <rect x="150" y="10" width="200" height="60" rx="10" fill="rgba(251,191,36,.12)" stroke="#fbbf24"/><text x="250" y="36" class="svg-h">CDN + WAF + anti-DDoS</text><text x="250" y="54">borde / TLS</text>
+          <rect x="150" y="90" width="700" height="340" rx="16" fill="rgba(59,130,246,.06)" stroke="#3b82f6" stroke-dasharray="6 5"/><text x="170" y="112" class="svg-h" text-anchor="start" fill="#7fb0ff">VPC / VNet · 10.0.0.0/16 (varias zonas de disponibilidad)</text>
+          <rect x="175" y="130" width="650" height="80" rx="12" fill="rgba(34,211,238,.07)" stroke="#22d3ee"/><text x="190" y="150" text-anchor="start" fill="#22d3ee" class="svg-h">Subred pública · 10.0.1.0/24</text>
+          <rect x="230" y="160" width="190" height="40" rx="8" fill="#12294a"/><text x="325" y="185">Balanceador de carga</text>
+          <rect x="560" y="160" width="190" height="40" rx="8" fill="#12294a"/><text x="655" y="185">NAT / salida controlada</text>
+          <rect x="175" y="225" width="650" height="80" rx="12" fill="rgba(52,211,153,.07)" stroke="#34d399"/><text x="190" y="245" text-anchor="start" fill="#34d399" class="svg-h">Subred privada de aplicación · 10.0.2.0/24</text>
+          <rect x="230" y="255" width="140" height="40" rx="8" fill="#12294a"/><text x="300" y="280">App (VM/contenedor)</text>
+          <rect x="390" y="255" width="140" height="40" rx="8" fill="#12294a"/><text x="460" y="280">App (otra zona)</text>
+          <rect x="560" y="255" width="190" height="40" rx="8" fill="#12294a"/><text x="655" y="280">Rol/identidad gestionada</text>
+          <rect x="175" y="320" width="650" height="95" rx="12" fill="rgba(248,113,113,.07)" stroke="#f87171"/><text x="190" y="340" text-anchor="start" fill="#f87171" class="svg-h">Subred privada de datos · 10.0.3.0/24 (sin ruta a Internet)</text>
+          <rect x="230" y="355" width="170" height="45" rx="8" fill="#12294a"/><text x="315" y="382">Base de datos cifrada</text>
+          <rect x="420" y="355" width="150" height="45" rx="8" fill="#12294a"/><text x="495" y="382">Réplica / respaldo</text>
+          <rect x="590" y="355" width="215" height="45" rx="8" fill="#12294a"/><text x="697" y="382">KMS · secretos · registros</text>
+        </g>
+        <g stroke="#22d3ee" stroke-width="2" fill="none" marker-end="url(#a2)" class="flow-line"><path d="M120 40H150"/><path d="M250 70V160H230" /><path d="M325 200V255"/><path d="M300 295V355"/></g>
+      </svg>
+      <figcaption>Fig. 2.2 — Principios: solo el balanceador es público; aplicación y datos en subredes privadas; datos cifrados; salida controlada; registros y claves centralizados.</figcaption>
+    </figure>
+
+    <div data-sim="cidr"></div>
+
+    <h4>Gobernanza multicuenta: la «landing zone»</h4>
+    <p>Las organizaciones maduras no trabajan en una sola cuenta. Usan <strong>múltiples cuentas, suscripciones o proyectos</strong> como límites de aislamiento (producción vs. desarrollo, seguridad vs. aplicaciones). Una <em>landing zone</em> es el entorno base, automatizado, que crea esas cuentas con identidad, red, registros y políticas ya configuradas.</p>
+<pre class="mermaid">flowchart TD
+  ORG["Organización: AWS Organizations, Management Group, Google Org"] --> SEC["Unidad Seguridad"]
+  ORG --> INF["Unidad Infraestructura"]
+  ORG --> WKL["Unidad Cargas de trabajo"]
+  SEC --> LOG["Cuenta de registros centralizados"]
+  SEC --> AUD["Cuenta de auditoría y herramientas"]
+  INF --> NET["Cuenta de red compartida"]
+  WKL --> PRD["Producción"]
+  WKL --> DEV["Desarrollo y pruebas"]
+  POL["Políticas preventivas heredadas: SCP, Azure Policy, Org Policy"] -.-> ORG</pre>
+    <p>Las [[SCP|Service Control Policy|Política de Control de Servicios]] de AWS Organizations, las <em>Azure Policy</em> y las <em>Organization Policy</em> de GCP fijan «barandas» (<em>guardrails</em>) que ni siquiera un administrador de una cuenta puede saltarse: por ejemplo, prohibir regiones no autorizadas o la creación de buckets públicos.</p>
+
+    <h4>Infraestructura como código segura (ejemplo con Terraform)</h4>
+<pre><code>resource "aws_s3_bucket" "datos" { bucket = "corp-datos-clientes" }
+
+resource "aws_s3_bucket_public_access_block" "datos" {
+  bucket                  = aws_s3_bucket.datos.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "datos" {
+  bucket = aws_s3_bucket.datos.id
+  rule { apply_server_side_encryption_by_default {
+           sse_algorithm     = "aws:kms"
+           kms_master_key_id = aws_kms_key.datos.arn } }
+}</code></pre>
+    <p>Ventaja de seguridad: la configuración queda <strong>versionada, revisable y auditable</strong>. Herramientas de análisis estático de IaC (por ejemplo, Checkov o tfsec) detectan errores <em>antes</em> del despliegue.</p>
+
+    <h4>Los marcos «Well-Architected»</h4>
+    <div class="cards">
+      <div class="icard"><i class="bi bi-1-circle ic"></i><h6>AWS Well-Architected</h6><p>Seis pilares.</p><div class="more">Excelencia operativa, <strong>seguridad</strong>, fiabilidad, eficiencia de desempeño, optimización de costos y sostenibilidad.</div></div>
+      <div class="icard"><i class="bi bi-2-circle ic"></i><h6>Azure Well-Architected</h6><p>Cinco pilares.</p><div class="more">Fiabilidad, <strong>seguridad</strong>, optimización de costos, excelencia operativa y eficiencia de rendimiento.</div></div>
+      <div class="icard"><i class="bi bi-3-circle ic"></i><h6>Google Cloud Architecture Framework</h6><p>Pilares y perspectivas.</p><div class="more">Excelencia operativa, <strong>seguridad, privacidad y cumplimiento</strong>, fiabilidad, optimización de costos y rendimiento.</div></div>
+    </div>
+
+    <div class="callout tip"><div class="ttl"><i class="bi bi-check2-circle"></i> Buenas prácticas de arquitectura segura</div>
+      <ul class="mb-0">
+        <li>Segmentar por entornos y sensibilidad (cuentas separadas y subredes privadas para datos).</li>
+        <li>Exponer a Internet <strong>solo</strong> lo imprescindible, tras WAF y balanceador.</li>
+        <li>Preferir <strong>endpoints privados</strong> y evitar IP públicas en cargas internas.</li>
+        <li>Diseñar para fallos: varias zonas de disponibilidad, respaldos y objetivos de recuperación ([[RTO|Recovery Time Objective|Objetivo de Tiempo de Recuperación]] y [[RPO|Recovery Point Objective|Objetivo de Punto de Recuperación]]).</li>
+        <li>Definir todo como código, revisar cambios y aplicar políticas preventivas.</li>
+        <li>Centralizar registros en una cuenta separada, con acceso restringido y retención adecuada.</li>
+        <li>Documentar la arquitectura con diagramas y revisar el modelo de amenazas (p. ej., [[STRIDE|Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege|Suplantación, Manipulación, Repudio, Divulgación de Información, Denegación de Servicio, Elevación de Privilegios]]).</li></ul></div>
+
+    <div class="callout norm"><div class="ttl"><i class="bi bi-journal-check"></i> Referencia normativa</div>
+      <p>ISO/IEC 17789 (arquitectura de referencia), ISO/IEC 27017 (controles específicos para cloud, con roles de proveedor y cliente) y NIST SP 800-144 (guía de seguridad para nube pública; Jansen & Grance, 2011) sirven de marco para validar que su arquitectura incorpore controles de aislamiento, gestión de acceso y registro.</p></div>
+
+    <div class="takeaways"><div class="tk-title"><i class="bi bi-stars"></i> Ideas clave del capítulo</div><ul><li><i class="bi bi-check-circle-fill"></i><span>Cuanto más alto el modelo (IaaS→SaaS), <b>menos capas</b> debe asegurar el cliente.</span></li><li><i class="bi bi-check-circle-fill"></i><span>Una arquitectura segura: <b>subredes privadas, borde protegido, datos cifrados, registros centralizados</b>.</span></li><li><i class="bi bi-check-circle-fill"></i><span>Las <b>landing zones y guardrails</b> aplican seguridad antes de que exista el error.</span></li></ul></div>
+    <div class="quiz" data-quiz="c2"></div>
+  </section>
+  </div>
+</section>
+
+<div id="pager"></div>
+<footer class="bk">Seguridad en la Nube · Libro digital interactivo · Contenido educativo: valide normas, artículos legales y servicios de proveedores con las fuentes oficiales vigentes.</footer>
+</div></main>
+<template id="case-capone">
+      <p><strong>Qué ocurrió.</strong> En 2019, Capital One informó que una persona accedió sin autorización a información de aproximadamente 100 millones de personas en EE. UU. y 6 millones en Canadá (Capital One, 2019).</p>
+      <p><strong>Cómo.</strong> Un <em>firewall</em> de aplicaciones web mal configurado permitió una <strong>SSRF</strong> que consultó el servicio de metadatos y obtuvo credenciales temporales de un rol con permisos amplios sobre almacenamiento. Con ellas se listaron y copiaron buckets de S3.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Mínimo privilegio: el rol de un WAF no necesitaba leer cientos de buckets.</li><li>IMDSv2 y filtros de salida contra SSRF.</li><li>Alertas sobre uso anómalo de credenciales y sobre grandes lecturas de objetos.</li><li>Gestión de configuraciones y pruebas de seguridad continuas.</li></ul>
+      <p><strong>Responsabilidad:</strong> fue un fallo de configuración del <em>cliente</em>, no de la infraestructura de AWS; ilustra con claridad el modelo de responsabilidad compartida (Capítulo 3). La autoridad bancaria estadounidense (OCC) impuso posteriormente una sanción multimillonaria a la entidad.</p>
+    </template>
+<template id="case-codespaces">
+      <p><strong>Qué ocurrió.</strong> En junio de 2014, la empresa de alojamiento de repositorios <em>Code Spaces</em> sufrió un ataque contra su panel de control en AWS. El atacante exigió dinero y, al intentar la empresa recuperar el control, <strong>borró datos, respaldos y recursos</strong>.</p>
+      <p><strong>Resultado.</strong> La empresa cesó sus operaciones: ilustró que los respaldos almacenados en la <em>misma cuenta</em> y bajo las mismas credenciales no protegen ante un atacante con privilegios administrativos.</p>
+      <p><strong>Lecciones.</strong></p><ul><li>MFA en todas las cuentas privilegiadas, y cuenta raíz sin uso cotidiano.</li><li>Respaldos en cuenta separada, con inmutabilidad (Object Lock) y credenciales distintas.</li><li>Separación de funciones y alertas ante eliminaciones masivas.</li></ul>
+    </template>
+<template id="case-uber">
+      <p><strong>Qué ocurrió.</strong> En 2016 atacantes accedieron a un repositorio privado de código donde se habían incluido <strong>credenciales de AWS</strong>, y con ellas a datos de usuarios y conductores almacenados en la nube. El caso se hizo público en 2017 y destacó por la gestión del incidente (pago a los atacantes y ocultamiento inicial).</p>
+      <p><strong>Lecciones.</strong></p><ul><li>Nunca guardar secretos en el código: usar gestores de secretos y roles temporales.</li><li>Escaneo de secretos en repositorios y en el historial.</li><li>Notificación de incidentes conforme a la ley: ocultar una brecha agrava la responsabilidad.</li></ul>
+    </template>
+<template id="case-snowflake">
+      <p><strong>Qué ocurrió.</strong> En 2024, el grupo identificado por Mandiant como UNC5537 accedió a instancias de clientes de Snowflake usando <strong>credenciales previamente robadas mediante malware de tipo <em>infostealer</em></strong>. Las cuentas afectadas <strong>no tenían autenticación multifactor</strong> ni restricciones de red (Mandiant, 2024).</p>
+      <p><strong>Aprendizaje.</strong> La plataforma del proveedor no fue vulnerada: el fallo estuvo en la gestión de identidades del cliente. Es un ejemplo de <em>SaaS</em> donde la identidad es siempre responsabilidad del cliente.</p>
+      <ul><li>MFA obligatorio y políticas de red (listas de IP permitidas).</li><li>Rotación de credenciales expuestas y detección de inicios de sesión anómalos.</li><li>Protección de los equipos que acceden (anti-infostealer, [[EDR|Endpoint Detection and Response|Detección y Respuesta en Endpoints]]).</li></ul>
+    </template>
+<template id="case-storm">
+      <p><strong>Qué ocurrió.</strong> En 2023 un actor de amenazas, conocido como Storm-0558, falsificó tokens de autenticación usando una clave de firma robada del proveedor, y accedió a buzones de correo en Exchange Online de unas decenas de organizaciones, incluidas agencias gubernamentales. La detección vino de <strong>registros avanzados que los clientes habían habilitado</strong>.</p>
+      <p><strong>Importancia.</strong> El <em>Cyber Safety Review Board</em> de EE. UU. concluyó que el incidente era evitable y criticó la cultura de seguridad del proveedor (Cyber Safety Review Board, 2024). Demuestra que el <strong>proveedor también puede fallar</strong>, y que el cliente debe: (1) exigir transparencia, (2) habilitar registros detallados y (3) tener planes de contingencia.</p>
+    </template>
+<template id="case-log4shell">
+      <p><strong>Qué ocurrió.</strong> En diciembre de 2021 se divulgó <strong>CVE-2021-44228 (Log4Shell)</strong>, una vulnerabilidad de ejecución remota de código en la biblioteca Java Log4j, con puntuación CVSS máxima (10.0). Miles de aplicaciones desplegadas en VM y contenedores en la nube quedaron expuestas.</p>
+      <p><strong>¿De quién fue la responsabilidad?</strong> En IaaS y CaaS, <strong>el cliente</strong> era dueño de las aplicaciones y de las dependencias; los proveedores publicaron mitigaciones (reglas de WAF, parches en servicios gestionados), pero cada cliente debía inventariar y actualizar sus cargas. En servicios totalmente gestionados, el proveedor aplicó los parches.</p>
+      <ul><li>Mantener inventario de software y dependencias (SBOM).</li><li>Proceso de parcheo urgente con ventanas definidas.</li><li>Reglas de WAF y segmentación como control compensatorio.</li></ul>
+    </template>
+<template id="case-chaosdb">
+      <p><strong>Qué ocurrió.</strong> En agosto de 2021 investigadores de seguridad revelaron que una función de cuadernos Jupyter en Azure Cosmos DB podía permitir a un atacante obtener las claves primarias de bases de datos de <em>otros</em> clientes. Microsoft corrigió la vulnerabilidad y notificó a los clientes potencialmente afectados recomendándoles <strong>regenerar sus claves</strong>.</p>
+      <p><strong>Lección de responsabilidad compartida.</strong> La causa estaba <strong>del lado del proveedor</strong>, pero la mitigación final (rotar claves, revisar registros de acceso) estaba <strong>del lado del cliente</strong>. Por eso importan: claves rotables, registros activados, autenticación basada en identidad (en lugar de claves compartidas) y canales de notificación de seguridad del proveedor.</p>
+    </template>
+<template id="case-uber2022"><p><strong>Qué ocurrió.</strong> En septiembre de 2022 un atacante obtuvo las credenciales de un contratista de Uber (probablemente robadas con malware y vendidas) y, al toparse con MFA, <strong>envió repetidas notificaciones de aprobación</strong> hasta que el contratista aceptó una. Con acceso a la red interna encontró credenciales privilegiadas en scripts y accedió a varios sistemas (Uber, 2022).</p><p><strong>Lecciones:</strong></p><ul><li>MFA por notificación simple es débil: exigir coincidencia de número o FIDO2.</li><li>Nunca dejar secretos en scripts compartidos; usar gestor de secretos.</li><li>Segmentar y aplicar mínimo privilegio a contratistas.</li></ul></template>
+<template id="case-goldensaml"><p><strong>Qué ocurrió.</strong> En la campaña contra SolarWinds (2020), los atacantes, tras comprometer servidores de federación locales, obtuvieron material criptográfico para <strong>forjar aserciones SAML</strong> (técnica llamada «Golden SAML») y acceder a recursos en la nube como cualquier usuario, sin pasar por contraseña ni MFA (CISA, 2020).</p><p><strong>Lección:</strong> el IdP y sus claves de firma son activos de máxima criticidad («nivel 0»). Hay que aislarlos, monitorearlos, rotar claves de firma y vigilar la creación de federaciones o certificados nuevos.</p></template>
+<template id="case-sastoken"><p><strong>Qué ocurrió.</strong> En 2023 investigadores de Wiz descubrieron que un repositorio público de investigación de IA de Microsoft incluía un enlace <strong>SAS</strong> ([[SAS|Shared Access Signature|Firma de Acceso Compartido]]) de Azure Storage configurado con permisos excesivos (control total, no solo lectura), sin expiración razonable y sobre toda la cuenta de almacenamiento. Expuso decenas de terabytes de datos internos, incluidas copias de seguridad de equipos y secretos (Wiz, 2023). Microsoft revocó el enlace tras ser notificada.</p><p><strong>Lecciones:</strong></p><ul><li>Los tokens de acceso compartido deben tener el <strong>mínimo alcance, permisos y vida útil</strong>.</li><li>Preferir identidades y roles frente a tokens portables; usar políticas de acceso almacenadas para poder revocarlos.</li><li>Inventariar y monitorear los enlaces emitidos; escanear repositorios en busca de secretos.</li></ul></template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="toc.js"></script>
+<script src="glossary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
